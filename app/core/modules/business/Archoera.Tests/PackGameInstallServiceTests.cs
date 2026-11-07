@@ -295,6 +295,81 @@ public sealed class PackGameInstallServiceTests
     }
 
     [Fact]
+    public async Task Fabric_profile_survives_transient_maven_timeouts()
+    {
+        var handler = new FakeHttpMessageHandler();
+        handler.EnqueueJson("""
+                            {
+                              "id": "fabric-loader-0.19.3-1.20.1",
+                              "inheritsFrom": "1.20.1",
+                              "mainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient",
+                              "libraries": [
+                                {
+                                  "name": "net.fabricmc:fabric-loader:0.19.3",
+                                  "url": "https://maven.fabricmc.net/"
+                                }
+                              ]
+                            }
+                            """);
+        // The real maven.fabricmc.net occasionally accepts the connection but
+        // never answers; the installer must retry instead of failing the pack.
+        handler.Enqueue(() => throw new TaskCanceledException("attempt timed out"));
+        handler.Enqueue(() => throw new TaskCanceledException("attempt timed out"));
+        handler.EnqueueJson(
+            "cccccccccccccccccccccccccccccccccccccccc");
+        handler.Enqueue(() =>
+        {
+            var response = new HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent([]),
+            };
+            response.Content.Headers.ContentLength = 1234;
+            return response;
+        });
+
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            "archoera-pack-fabric-retry",
+            Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var service = new PackGameInstallService(
+                new FakeMojangMetadata(),
+                new HttpClient(handler),
+                new LoaderProfileEndpoints(
+                    new Uri("https://meta.fabricmc.net/v2/"),
+                    new Uri("https://meta.quiltmc.org/v3/")));
+
+            var result = await service.BuildAsync(
+                directory,
+                "1.20.1",
+                "fabric",
+                "fabric-loader-0.19.3-1.20.1",
+                MojangPlatform.LinuxX64);
+
+            var loader = result.Plan.Files.Single(file =>
+                file.Dest ==
+                "libraries/net/fabricmc/fabric-loader/0.19.3/fabric-loader-0.19.3.jar");
+            Assert.Equal("cccccccccccccccccccccccccccccccccccccccc", loader.Hash.Hex);
+            Assert.Equal(1234, loader.Size);
+            // profile + 2 timed-out sidecars + the successful pair
+            Assert.Equal(5, handler.Requests.Count);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+            catch
+            {
+                // best effort
+            }
+        }
+    }
+
+    [Fact]
     public async Task CheckForgeInstance_detects_deleted_generated_artifacts()
     {
         using var temp = new TempFixture("pack-forge-check");
@@ -387,7 +462,13 @@ public sealed class PackGameInstallServiceTests
             // The published descriptor is unreachable; the verified sidecar
             // must let repair proceed offline.
             var descriptorHandler = new FakeHttpMessageHandler();
-            descriptorHandler.EnqueueStatus(System.Net.HttpStatusCode.ServiceUnavailable);
+            // The descriptor host answers 503 for every bounded retry; the local
+            // sidecar must still let repair proceed offline.
+            for (var index = 0; index < 3; index++)
+            {
+                descriptorHandler.EnqueueStatus(
+                    System.Net.HttpStatusCode.ServiceUnavailable);
+            }
             var service = new PackInstallService(
                 repository: repository,
                 settings: settings,

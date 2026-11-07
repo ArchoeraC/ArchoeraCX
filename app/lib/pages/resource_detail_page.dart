@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../l10n/l10n_labels.dart';
 import '../models/game_instance.dart';
+import '../services/core/core_transport.dart';
 import '../services/core/resources/resource_models.dart';
 import '../stores/downloads.dart';
 import '../stores/instances.dart';
@@ -572,6 +573,15 @@ class _ResourceDetailPageState extends ConsumerState<ResourceDetailPage> {
             successMessage: l10n.packInstallDone,
             failureMessage: l10n.packInstallFailed,
             cancelledMessage: l10n.downloadCancelled(project.name),
+            describeError: (error) => switch (error) {
+              CoreException(code: 'PACK_LOADER_METADATA_FAILED') =>
+                l10n.packLoaderMetadataFailed,
+              CoreException(code: 'PACK_LOADER_UNSUPPORTED') =>
+                l10n.packLoaderUnsupported,
+              CoreException(code: 'JAVA_MISSING' || 'JAVA_VERSION_MISMATCH') =>
+                l10n.packJavaMissing,
+              _ => null,
+            },
           );
       if (!mounted) return;
       _notify(l10n.downloadQueued(project.name), type: ToastType.success);

@@ -21,10 +21,28 @@ public sealed record MavenArtifactMetadata(string Sha1, long Size);
 /// used and the total is read from <c>Content-Range</c>. A missing size fails
 /// with <see cref="ForgeDownloadErrorCode.MissingSize"/> instead of emitting a
 /// plan the Rust executor would reject.
+/// <para>
+/// Transport timeouts and transient HTTP statuses are retried a bounded number
+/// of times. Maven hosts used by loader profiles (notably
+/// <c>maven.fabricmc.net</c>) are intermittently slow from some networks, and
+/// a single timeout must not fail a pack installation when the next attempt
+/// would have succeeded. Non-retryable answers (404/410, malformed bodies and
+/// caller cancellation) still fail on the first attempt.
+/// </para>
 /// </remarks>
 public sealed class MavenSidecarClient
 {
     private const int MaxSidecarBytes = 4_096;
+
+    /// <summary>One initial attempt plus two retries for transient failures.</summary>
+    private const int MaxAttempts = 3;
+
+    /// <summary>Backoff between attempts; short because the payload is tiny.</summary>
+    private static readonly TimeSpan[] RetryDelays =
+    [
+        TimeSpan.FromMilliseconds(200),
+        TimeSpan.FromMilliseconds(600),
+    ];
 
     private readonly HttpClient _httpClient;
     private readonly string? _userAgent;
@@ -66,10 +84,10 @@ public sealed class MavenSidecarClient
         ArgumentNullException.ThrowIfNull(artifactUri);
 
         var sidecarUri = ForgeMavenUrls.Sidecar(artifactUri);
-        using var request = new HttpRequestMessage(HttpMethod.Get, sidecarUri);
-        AddUserAgent(request);
-
-        using var response = await SendAsync(request, sidecarUri, cancellationToken)
+        using var response = await SendAsync(
+                () => CreateRequest(HttpMethod.Get, sidecarUri),
+                sidecarUri,
+                cancellationToken)
             .ConfigureAwait(false);
         EnsureSuccess(response, sidecarUri, "sha1 sidecar");
 
@@ -152,12 +170,12 @@ public sealed class MavenSidecarClient
     {
         ArgumentNullException.ThrowIfNull(artifactUri);
 
-        using (var request = new HttpRequestMessage(HttpMethod.Head, artifactUri))
+        using (var response = await SendAsync(
+                () => CreateRequest(HttpMethod.Head, artifactUri),
+                artifactUri,
+                cancellationToken)
+            .ConfigureAwait(false))
         {
-            AddUserAgent(request);
-            using var response = await SendAsync(request, artifactUri, cancellationToken)
-                .ConfigureAwait(false);
-
             if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
             {
                 throw NotFound(artifactUri, "artifact");
@@ -187,11 +205,15 @@ public sealed class MavenSidecarClient
         Uri artifactUri,
         CancellationToken cancellationToken)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, artifactUri);
-        request.Headers.Range = new RangeHeaderValue(0, 0);
-        AddUserAgent(request);
-
-        using var response = await SendAsync(request, artifactUri, cancellationToken)
+        using var response = await SendAsync(
+                () =>
+                {
+                    var request = CreateRequest(HttpMethod.Get, artifactUri);
+                    request.Headers.Range = new RangeHeaderValue(0, 0);
+                    return request;
+                },
+                artifactUri,
+                cancellationToken)
             .ConfigureAwait(false);
 
         if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
@@ -227,36 +249,97 @@ public sealed class MavenSidecarClient
             (int)response.StatusCode);
     }
 
+    /// <summary>
+    /// Sends one request, retrying transport failures and transient statuses.
+    /// Each attempt gets a fresh <see cref="HttpRequestMessage"/> because a
+    /// request instance cannot be sent twice.
+    /// </summary>
     private async Task<HttpResponseMessage> SendAsync(
-        HttpRequestMessage request,
+        Func<HttpRequestMessage> requestFactory,
         Uri uri,
         CancellationToken cancellationToken)
     {
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            return await _httpClient
-                .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (OperationCanceledException exception)
-        {
-            throw new ForgeDownloadException(
-                ForgeDownloadErrorCode.NetworkError,
-                $"request timed out: {uri}",
-                innerException: exception);
-        }
-        catch (HttpRequestException exception)
-        {
-            throw new ForgeDownloadException(
-                ForgeDownloadErrorCode.NetworkError,
-                $"request failed: {uri}: {exception.Message}",
-                innerException: exception);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            HttpResponseMessage response;
+            using (var request = requestFactory())
+            {
+                try
+                {
+                    response = await _httpClient
+                        .SendAsync(
+                            request,
+                            HttpCompletionOption.ResponseHeadersRead,
+                            cancellationToken)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    throw;
+                }
+                catch (OperationCanceledException exception)
+                {
+                    if (attempt >= MaxAttempts)
+                    {
+                        throw new ForgeDownloadException(
+                            ForgeDownloadErrorCode.NetworkError,
+                            $"request timed out: {uri}",
+                            innerException: exception);
+                    }
+
+                    await DelayBeforeRetryAsync(attempt, cancellationToken)
+                        .ConfigureAwait(false);
+                    continue;
+                }
+                catch (HttpRequestException exception)
+                {
+                    if (attempt >= MaxAttempts)
+                    {
+                        throw new ForgeDownloadException(
+                            ForgeDownloadErrorCode.NetworkError,
+                            $"request failed: {uri}: {exception.Message}",
+                            innerException: exception);
+                    }
+
+                    await DelayBeforeRetryAsync(attempt, cancellationToken)
+                        .ConfigureAwait(false);
+                    continue;
+                }
+            }
+
+            if (attempt < MaxAttempts && IsTransient(response.StatusCode))
+            {
+                // A 5xx/429 answer is discarded and retried; the final attempt
+                // returns it so the caller keeps the concrete status code.
+                response.Dispose();
+                await DelayBeforeRetryAsync(attempt, cancellationToken)
+                    .ConfigureAwait(false);
+                continue;
+            }
+
+            return response;
         }
     }
+
+    /// <summary>
+    /// HTTP statuses that mean "try again", not "the artifact is wrong".
+    /// 425 is Too Early, which this target framework does not name.
+    /// </summary>
+    private static bool IsTransient(HttpStatusCode status)
+        => status is HttpStatusCode.RequestTimeout
+            or HttpStatusCode.TooManyRequests
+            or HttpStatusCode.InternalServerError
+            or HttpStatusCode.BadGateway
+            or HttpStatusCode.ServiceUnavailable
+            or HttpStatusCode.GatewayTimeout
+            || (int)status == 425;
+
+    private static Task DelayBeforeRetryAsync(
+        int attempt,
+        CancellationToken cancellationToken)
+        => Task.Delay(RetryDelays[attempt - 1], cancellationToken);
 
     private static void EnsureSuccess(
         HttpResponseMessage response,
@@ -287,6 +370,13 @@ public sealed class MavenSidecarClient
         => new(
             ForgeDownloadErrorCode.MissingSize,
             $"cannot determine the size of {uri}: {detail}");
+
+    private HttpRequestMessage CreateRequest(HttpMethod method, Uri uri)
+    {
+        var request = new HttpRequestMessage(method, uri);
+        AddUserAgent(request);
+        return request;
+    }
 
     private void AddUserAgent(HttpRequestMessage request)
     {

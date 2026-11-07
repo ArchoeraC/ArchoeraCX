@@ -398,6 +398,12 @@ abstract class AppLocalizations {
   /// **'This pack loader is not supported. Supported loaders: vanilla, Fabric, Quilt, Forge and NeoForge.'**
   String get packLoaderUnsupported;
 
+  /// Shown when the loader profile or its Maven metadata cannot be resolved, often a transient Fabric/Quilt/Forge host timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not fetch the loader files this pack needs from its Maven host. Check your network and try again.'**
+  String get packLoaderMetadataFailed;
+
   /// Shown when Forge/NeoForge processors have no usable Java.
   ///
   /// In en, this message translates to:

@@ -118,11 +118,10 @@ class _PlatformPackPageState extends ConsumerState<PlatformPackPage> {
                   'PACK_DUPLICATE_FILE',
             ) =>
               l10n.platformInstallUnsupported,
-            CoreException(
-              code: 'PLATFORM_METADATA_INVALID' ||
-                  'PACK_LOADER_METADATA_FAILED',
-            ) =>
+            CoreException(code: 'PLATFORM_METADATA_INVALID') =>
               l10n.platformInstallMetadataFailed,
+            CoreException(code: 'PACK_LOADER_METADATA_FAILED') =>
+              l10n.packLoaderMetadataFailed,
             CoreException(code: 'PLATFORM_NETWORK_FAILED') =>
               l10n.platformInstallNetworkFailed,
             CoreException(code: 'PACK_LOADER_UNSUPPORTED') =>

@@ -123,6 +123,8 @@ class _InstancesPageState extends ConsumerState<InstancesPage> {
                 l10n.packInspectFailed,
               CoreException(code: 'PACK_LOADER_UNSUPPORTED') =>
                 l10n.packLoaderUnsupported,
+              CoreException(code: 'PACK_LOADER_METADATA_FAILED') =>
+                l10n.packLoaderMetadataFailed,
               CoreException(code: 'JAVA_MISSING' || 'JAVA_VERSION_MISMATCH') =>
                 l10n.packJavaMissing,
               _ => null,

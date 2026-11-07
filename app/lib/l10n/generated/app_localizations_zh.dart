@@ -166,6 +166,10 @@ class AppLocalizationsZh extends AppLocalizations {
       '暂不支持该整合包加载器。支持原版、Fabric、Quilt、Forge 与 NeoForge。';
 
   @override
+  String get packLoaderMetadataFailed =>
+      '无法从加载器的 Maven 主机获取该整合包所需的文件信息。请检查网络后重试。';
+
+  @override
   String get packJavaMissing =>
       '该整合包需要 Java 来运行加载器 processors。请先在设置中安装或选择匹配的 Java。';
 

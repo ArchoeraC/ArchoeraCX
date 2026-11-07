@@ -79,6 +79,10 @@
     }
   },
   "packLoaderUnsupported": "This pack loader is not supported. Supported loaders: vanilla, Fabric, Quilt, Forge and NeoForge.",
+  "packLoaderMetadataFailed": "Could not fetch the loader files this pack needs from its Maven host. Check your network and try again.",
+  "@packLoaderMetadataFailed": {
+    "description": "Shown when the loader profile or its Maven metadata cannot be resolved, often a transient Fabric/Quilt/Forge host timeout."
+  },
   "packJavaMissing": "This pack needs a Java runtime for its loader processors. Install or select a matching Java in Settings first.",
   "@packJavaMissing": {
     "description": "Shown when Forge/NeoForge processors have no usable Java."

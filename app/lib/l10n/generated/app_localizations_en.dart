@@ -168,6 +168,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'This pack loader is not supported. Supported loaders: vanilla, Fabric, Quilt, Forge and NeoForge.';
 
   @override
+  String get packLoaderMetadataFailed =>
+      'Could not fetch the loader files this pack needs from its Maven host. Check your network and try again.';
+
+  @override
   String get packJavaMissing =>
       'This pack needs a Java runtime for its loader processors. Install or select a matching Java in Settings first.';
 

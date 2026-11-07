@@ -256,6 +256,7 @@ class DownloadsNotifier extends Notifier<void> {
     required String successMessage,
     required String failureMessage,
     required String cancelledMessage,
+    String? Function(CoreException error)? describeError,
   }) async {
     final client = _client();
     _detach(
@@ -273,6 +274,7 @@ class DownloadsNotifier extends Notifier<void> {
       successMessage: successMessage,
       failureMessage: failureMessage,
       cancelledMessage: cancelledMessage,
+      describeError: describeError,
     );
   }
 

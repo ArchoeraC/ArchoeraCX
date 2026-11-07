@@ -154,28 +154,76 @@ public sealed class MavenSidecarClientTests
     }
 
     [Fact]
-    public async Task Unexpected_http_status_maps_to_invalid_response()
+    public async Task Non_transient_http_status_maps_to_invalid_response_without_retrying()
     {
         var handler = new FakeHttpMessageHandler();
-        handler.EnqueueStatus(HttpStatusCode.InternalServerError);
+        handler.EnqueueStatus(HttpStatusCode.Forbidden);
 
         var exception = await Assert.ThrowsAsync<ForgeDownloadException>(
             () => CreateClient(handler).GetSha1Async(InstallerUri));
 
         Assert.Equal(ForgeDownloadErrorCode.InvalidResponse, exception.Code);
-        Assert.Equal(500, exception.StatusCode);
+        Assert.Equal(403, exception.StatusCode);
+        Assert.Single(handler.Requests);
     }
 
     [Fact]
-    public async Task Transport_failure_maps_to_network_error()
+    public async Task Transient_server_error_is_retried()
     {
         var handler = new FakeHttpMessageHandler();
-        handler.Enqueue(() => throw new HttpRequestException("boom"));
+        handler.EnqueueStatus(HttpStatusCode.ServiceUnavailable);
+        handler.EnqueueStatus(HttpStatusCode.BadGateway);
+        handler.EnqueueJson(ForgeInstallerFixture.Sha('d'));
+
+        var sha1 = await CreateClient(handler).GetSha1Async(InstallerUri);
+
+        Assert.Equal(ForgeInstallerFixture.Sha('d'), sha1);
+        Assert.Equal(3, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Timeout_is_retried_before_the_next_attempt_succeeds()
+    {
+        var handler = new FakeHttpMessageHandler();
+        handler.Enqueue(() => throw new TaskCanceledException("attempt timed out"));
+        handler.EnqueueJson(ForgeInstallerFixture.Sha('e'));
+
+        var sha1 = await CreateClient(handler).GetSha1Async(InstallerUri);
+
+        Assert.Equal(ForgeInstallerFixture.Sha('e'), sha1);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Persistent_transport_failure_reports_network_error_after_bounded_retries()
+    {
+        var handler = new FakeHttpMessageHandler();
+        for (var index = 0; index < 3; index++)
+        {
+            handler.Enqueue(() => throw new HttpRequestException("boom"));
+        }
 
         var exception = await Assert.ThrowsAsync<ForgeDownloadException>(
             () => CreateClient(handler).GetSha1Async(InstallerUri));
 
         Assert.Equal(ForgeDownloadErrorCode.NetworkError, exception.Code);
+        Assert.Equal(3, handler.Requests.Count);
+    }
+
+    [Fact]
+    public async Task Persistent_timeout_reports_network_error_after_bounded_retries()
+    {
+        var handler = new FakeHttpMessageHandler();
+        for (var index = 0; index < 3; index++)
+        {
+            handler.Enqueue(() => throw new TaskCanceledException("attempt timed out"));
+        }
+
+        var exception = await Assert.ThrowsAsync<ForgeDownloadException>(
+            () => CreateClient(handler).GetSha1Async(InstallerUri));
+
+        Assert.Equal(ForgeDownloadErrorCode.NetworkError, exception.Code);
+        Assert.Equal(3, handler.Requests.Count);
     }
 
     private static MavenSidecarClient CreateClient(FakeHttpMessageHandler handler)
