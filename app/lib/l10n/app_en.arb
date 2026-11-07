@@ -700,6 +700,11 @@
   "@settingsShareLoaderFiles": {
     "description": "Global default for the Forge/NeoForge install dialog checkbox."
   },
+  "settingsShareGameAssets": "Share game assets",
+  "settingsShareGameAssetsDesc": "Minecraft assets and their index are installed once in the game folder and reused by every instance and modpack. Untick to keep a separate assets copy inside each instance. This is independent of sharing loader files.",
+  "@settingsShareGameAssets": {
+    "description": "Independent switch for the shared assets cache; loader libraries have their own switch."
+  },
   "@settingsShareLoaderFilesDesc": {},
   "settingsPreferPureJavaLoaderInstall": "Prefer the official installer (pure Java)",
   "settingsPreferPureJavaLoaderInstallDesc": "The loader install dialog starts with \"Use the official installer (pure Java)\" selected; each install can still switch to the standard Java flow. Installers without a client CLI (Forge 1.7.10 and older) fall back automatically.",

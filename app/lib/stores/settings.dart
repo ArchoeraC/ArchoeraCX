@@ -112,6 +112,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
     int? logRetentionFiles,
     int? logRetentionMegabytes,
     bool? shareLoaderFiles,
+    bool? shareGameAssets,
     bool? preferPureJavaLoaderInstall,
     bool? backupBeforeUpdate,
     String? memoryMode,
@@ -171,10 +172,11 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
           logRetentionMegabytes:
               logRetentionMegabytes ?? current.logRetentionMegabytes,
           shareLoaderFiles: shareLoaderFiles ?? current.shareLoaderFiles,
+          shareGameAssets: shareGameAssets ?? current.shareGameAssets,
           preferPureJavaLoaderInstall:
-              preferPureJavaLoaderInstall ?? current.preferPureJavaLoaderInstall,
-          backupBeforeUpdate:
-              backupBeforeUpdate ?? current.backupBeforeUpdate,
+              preferPureJavaLoaderInstall ??
+              current.preferPureJavaLoaderInstall,
+          backupBeforeUpdate: backupBeforeUpdate ?? current.backupBeforeUpdate,
           memoryMode: memoryMode ?? current.memoryMode,
           gameOptimization: gameOptimization ?? current.gameOptimization,
         ),
@@ -208,6 +210,7 @@ class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
         logRetentionFiles: logRetentionFiles,
         logRetentionMegabytes: logRetentionMegabytes,
         shareLoaderFiles: shareLoaderFiles,
+        shareGameAssets: shareGameAssets,
         preferPureJavaLoaderInstall: preferPureJavaLoaderInstall,
         backupBeforeUpdate: backupBeforeUpdate,
         memoryMode: memoryMode,

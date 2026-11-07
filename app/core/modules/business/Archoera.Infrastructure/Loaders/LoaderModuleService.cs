@@ -181,6 +181,18 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
                 !root.TryGetProperty("shareLoaderFiles", out var shareElement) ||
                 shareElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
                 shareElement.GetBoolean();
+            // Assets follow their own switch. Missing on older clients: use the
+            // stored preference instead of silently isolating them.
+            var shareGameAssets =
+                root.TryGetProperty("shareGameAssets", out var assetsElement)
+                    ? assetsElement.ValueKind is JsonValueKind.True or JsonValueKind.False
+                        ? assetsElement.GetBoolean()
+                        : throw new ArgumentException(
+                            "shareGameAssets must be a boolean")
+                    : (await _settings
+                        .LoadAsync(cancellationToken)
+                        .ConfigureAwait(false))
+                        .ShareGameAssets;
             if (string.IsNullOrWhiteSpace(instanceRoot) ||
                 !Path.IsPathFullyQualified(instanceRoot) ||
                 string.IsNullOrWhiteSpace(kindText) ||
@@ -199,6 +211,9 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
             var loaderRoot = LaunchPaths.ResolveLoaderRoot(
                 fullInstanceRoot,
                 shareLoaderFiles);
+            var assetsRoot = shareGameAssets
+                ? LaunchPaths.ResolveInstallRoot(fullInstanceRoot)
+                : fullInstanceRoot;
             // The merged launch profile belongs to the instance folder, not to
             // a shared versions/<loader-id> folder: PCL-style instances keep
             // their profile next to mods/configs, while only libraries and
@@ -227,7 +242,8 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
                         MojangPlatform.Current(),
                         sourceMode,
                         cancellationToken,
-                        shareLoaderFiles)
+                        shareLoaderFiles,
+                        shareGameAssets)
                     .ConfigureAwait(false);
                 var profilePlanJson = DownloadPlanJson.Build(profilePlan.Plan);
                 using var profileDocument = JsonDocument.Parse(profilePlanJson);
@@ -235,6 +251,7 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
                 {
                     writer.WritePropertyName("plan");
                     profileDocument.RootElement.WriteTo(writer);
+                    WritePlans(writer, profilePlan.Plans);
                     writer.WriteString("versionId", profilePlan.VersionId);
                     writer.WriteString("versionJson", profilePlan.VersionJson);
                     writer.WriteBoolean("requiresJava", false);
@@ -242,8 +259,10 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
                     writer.WriteEndArray();
                     writer.WriteString("kind", profilePlan.LoaderKind);
                     writer.WriteString("installRoot", loaderRoot);
+                    writer.WriteString("assetsRoot", assetsRoot);
                     writer.WriteString("profilePath", instanceProfilePath);
                     writer.WriteBoolean("shareLoaderFiles", shareLoaderFiles);
+                    writer.WriteBoolean("shareGameAssets", shareGameAssets);
                 });
             }
 
@@ -290,7 +309,8 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
                     sourceMode: sourceMode)
                 .ConfigureAwait(false);
 
-            var planJson = DownloadPlanJson.Build(plan.Plan);
+            var split = DownloadPlanSplitter.SplitAssets(plan.Plan, assetsRoot);
+            var planJson = DownloadPlanJson.Build(split.Core);
             using var planDocument = JsonDocument.Parse(planJson);
             var versionJson = Encoding.UTF8.GetString(plan.Version.Json);
             // The plan writes the installer next to the libraries it installs.
@@ -314,6 +334,11 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
             {
                 writer.WritePropertyName("plan");
                 planDocument.RootElement.WriteTo(writer);
+                WritePlans(
+                    writer,
+                    split.Assets is null
+                        ? [split.Core]
+                        : [split.Core, split.Assets]);
                 writer.WriteString("versionId", plan.Version.Id);
                 writer.WriteString("versionJson", versionJson);
                 writer.WriteBoolean("requiresJava", javaRequirement.RequiresJava);
@@ -329,8 +354,10 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
                 // Callers commit and repair against this root so the loader
                 // files land where the plan put them.
                 writer.WriteString("installRoot", loaderRoot);
+                writer.WriteString("assetsRoot", assetsRoot);
                 writer.WriteString("profilePath", instanceProfilePath);
                 writer.WriteBoolean("shareLoaderFiles", shareLoaderFiles);
+                writer.WriteBoolean("shareGameAssets", shareGameAssets);
             });
         }
         catch (Exception exception) when (
@@ -627,6 +654,26 @@ public sealed partial class LoaderModuleService : IModuleMethodHandler
             writer.WriteEndObject();
         }
         return memory.ToArray();
+    }
+
+    /// <summary>
+    /// Writes every plan the caller must execute. <c>plan</c> stays the core
+    /// plan for older clients; <c>plans</c> carries the asset plan too when the
+    /// two roots differ.
+    /// </summary>
+    private static void WritePlans(
+        Utf8JsonWriter writer,
+        IReadOnlyList<DownloadPlan> plans)
+    {
+        writer.WritePropertyName("plans");
+        writer.WriteStartArray();
+        foreach (var plan in plans)
+        {
+            using var document = JsonDocument.Parse(DownloadPlanJson.Build(plan));
+            document.RootElement.WriteTo(writer);
+        }
+
+        writer.WriteEndArray();
     }
 
     private async Task<byte[]> CheckAsync(

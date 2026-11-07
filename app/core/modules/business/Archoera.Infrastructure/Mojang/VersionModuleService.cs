@@ -72,6 +72,16 @@ public sealed class VersionModuleService : IModuleMethodHandler
                 return ModuleJson.Error("E_INVALID", exception.Message);
             }
             var settings = await _settings.LoadAsync(cancellationToken).ConfigureAwait(false);
+            var shareGameAssets =
+                document.RootElement.TryGetProperty("shareGameAssets", out var assetsElement)
+                    ? assetsElement.ValueKind is JsonValueKind.True or JsonValueKind.False
+                        ? assetsElement.GetBoolean()
+                        : throw new ArgumentException(
+                            "shareGameAssets must be a boolean")
+                    : settings.ShareGameAssets;
+            var assetsRoot = shareGameAssets
+                ? installRoot
+                : Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
             // Fetch the version document once and build from it. Asking the
             // plan service for the parsed version and then fetching the same
             // JSON again doubled the metadata requests (manifest + version),
@@ -90,16 +100,28 @@ public sealed class VersionModuleService : IModuleMethodHandler
                         .ConfigureAwait(false),
                     cancellationToken)
                 .ConfigureAwait(false);
-            var planJson = DownloadPlanJson.Build(plan);
+            var split = DownloadPlanSplitter.SplitAssets(plan, assetsRoot);
+            var planJson = DownloadPlanJson.Build(split.Core);
             using var planDocument = JsonDocument.Parse(planJson);
             return ModuleJson.Envelope(writer =>
             {
                 writer.WriteString("versionId", versionId);
                 writer.WriteString("installRoot", installRoot);
+                writer.WriteString("assetsRoot", assetsRoot);
                 writer.WriteString("profilePath", profilePath);
                 writer.WriteString("versionJson", Encoding.UTF8.GetString(versionJson));
                 writer.WritePropertyName("plan");
                 planDocument.RootElement.WriteTo(writer);
+                writer.WritePropertyName("plans");
+                writer.WriteStartArray();
+                foreach (var item in split.Plans)
+                {
+                    using var itemDocument =
+                        JsonDocument.Parse(DownloadPlanJson.Build(item));
+                    itemDocument.RootElement.WriteTo(writer);
+                }
+
+                writer.WriteEndArray();
             });
         }
         catch (Exception exception) when (

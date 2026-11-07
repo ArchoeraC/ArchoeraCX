@@ -128,6 +128,7 @@ public sealed class SettingsModuleService : IModuleMethodHandler
         int? logRetentionFiles = null;
         int? logRetentionMb = null;
         bool? shareLoaderFiles = null;
+        bool? shareGameAssets = null;
         bool? preferPureJavaLoaderInstall = null;
         bool? backupBeforeUpdate = null;
         string? memoryMode = null;
@@ -402,6 +403,13 @@ public sealed class SettingsModuleService : IModuleMethodHandler
                 shareLoaderFiles = shareElement.ValueKind is JsonValueKind.True or JsonValueKind.False
                     ? shareElement.GetBoolean()
                     : throw new ArgumentException("shareLoaderFiles must be a boolean");
+            }
+
+            if (root.TryGetProperty("shareGameAssets", out var assetsElement))
+            {
+                shareGameAssets = assetsElement.ValueKind is JsonValueKind.True or JsonValueKind.False
+                    ? assetsElement.GetBoolean()
+                    : throw new ArgumentException("shareGameAssets must be a boolean");
             }
 
             if (root.TryGetProperty("preferPureJavaLoaderInstall", out var pureJavaElement))
@@ -692,6 +700,11 @@ public sealed class SettingsModuleService : IModuleMethodHandler
             current = current with { ShareLoaderFiles = shareLoaderFiles.Value };
         }
 
+        if (shareGameAssets is not null)
+        {
+            current = current with { ShareGameAssets = shareGameAssets.Value };
+        }
+
         if (preferPureJavaLoaderInstall is not null)
         {
             current = current with
@@ -769,6 +782,7 @@ public sealed class SettingsModuleService : IModuleMethodHandler
             logRetentionFiles is null &&
             logRetentionMb is null &&
             shareLoaderFiles is null &&
+            shareGameAssets is null &&
             preferPureJavaLoaderInstall is null &&
             backupBeforeUpdate is null &&
             memoryMode is null &&

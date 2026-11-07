@@ -981,6 +981,13 @@ class AppLocalizationsZh extends AppLocalizations {
       'Forge/NeoForge 的库与 processors 产物只装一份在游戏目录，同版本的实例共用；合并后的启动 profile 始终放在各实例自己的文件夹。取消勾选则库也只装进本实例。';
 
   @override
+  String get settingsShareGameAssets => '共享游戏资源（assets）';
+
+  @override
+  String get settingsShareGameAssetsDesc =>
+      'Minecraft 的 assets 与索引只装一份在游戏目录，所有实例和整合包共用。取消勾选则每个实例单独保存一份。此开关与「共享加载器文件」相互独立。';
+
+  @override
   String get settingsPreferPureJavaLoaderInstall => '优先使用官方安装器（纯 Java）';
 
   @override

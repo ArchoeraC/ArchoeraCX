@@ -97,6 +97,9 @@ mixin CoreClientLoader on CoreTransport {
     final decoded = decodeEnvelope(jsonText, fallbackMethod: methodName);
     final data = asMap(decoded['data'], methodName);
     final plan = asMap(data['plan'], methodName);
+    final plans = asList(data['plans'])
+        .map((item) => asMap(item, methodName))
+        .toList(growable: false);
     final versionId = asString(data['versionId']);
     final versionJson = asString(data['versionJson']);
     if (versionId == null || versionJson == null) {
@@ -104,6 +107,7 @@ mixin CoreClientLoader on CoreTransport {
     }
     return LoaderPlanResult(
       plan: plan,
+      plans: plans.isEmpty ? [plan] : plans,
       versionId: versionId,
       versionJson: versionJson,
       requiresJava: data['requiresJava'] == true,

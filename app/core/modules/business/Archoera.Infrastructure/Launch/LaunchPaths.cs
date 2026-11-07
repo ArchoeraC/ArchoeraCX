@@ -56,6 +56,27 @@ internal sealed record LaunchPaths(
     }
 
     /// <summary>
+    /// Independent roots for one install: the shared game root, the loader
+    /// root and the asset root. Assets can be shared even when loader files are
+    /// isolated (and the other way round); both choices must be resolved
+    /// before the plan is split.
+    /// </summary>
+    /// <param name="instanceRoot">The instance's game directory.</param>
+    /// <param name="shareLoaderFiles">Libraries/client jar follow the game root.</param>
+    /// <param name="shareGameAssets">The <c>assets/</c> tree follows the game root.</param>
+    public static (string GameRoot, string LoaderRoot, string AssetsRoot) ResolvePlanRoots(
+        string instanceRoot,
+        bool shareLoaderFiles,
+        bool shareGameAssets)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(instanceRoot));
+        var gameRoot = ResolveInstallRoot(root);
+        var loaderRoot = shareLoaderFiles ? gameRoot : root;
+        var assetsRoot = shareGameAssets ? gameRoot : root;
+        return (gameRoot, loaderRoot, assetsRoot);
+    }
+
+    /// <summary>
     /// True when the instance directory already holds loader output of its own
     /// (per-instance isolation) instead of relying on the shared game root.
     /// </summary>
@@ -88,26 +109,31 @@ internal sealed record LaunchPaths(
     }
 
     public static LaunchPaths Resolve(string instanceRoot)
-    {        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(instanceRoot));
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(instanceRoot));
         var parent = Directory.GetParent(root);
-        var shared = root;
+        var shared = ResolveInstallRoot(root);
 
-        if (!Directory.Exists(Path.Combine(root, "libraries")) ||
-            !Directory.Exists(Path.Combine(root, "assets")))
+        // Keep the legacy PCL-style layout working: an instance folder whose
+        // parent already owns libraries/ shares that game root even when the
+        // parent is not literally named "versions".
+        if (string.Equals(shared, root, StringComparison.Ordinal) &&
+            parent is not null &&
+            Directory.Exists(Path.Combine(parent.FullName, "libraries")))
         {
-            if (parent is not null &&
-                string.Equals(Path.GetFileName(parent.FullName), "versions",
-                    StringComparison.OrdinalIgnoreCase) &&
-                parent.Parent is not null)
-            {
-                shared = parent.Parent.FullName;
-            }
-            else if (parent is not null &&
-                     Directory.Exists(Path.Combine(parent.FullName, "libraries")))
-            {
-                shared = parent.FullName;
-            }
+            shared = parent.FullName;
         }
+
+        // Libraries and assets are independent: an isolated loader install can
+        // still reuse the shared asset cache, and an isolated asset copy can
+        // still use shared libraries. Whichever directory already exists wins,
+        // so old layouts keep launching without consulting the current switch.
+        var libraries = Directory.Exists(Path.Combine(root, "libraries"))
+            ? root
+            : shared;
+        var assets = Directory.Exists(Path.Combine(root, "assets"))
+            ? root
+            : shared;
 
         var existingNatives = Path.Combine(root, "natives");
         var natives = Directory.Exists(existingNatives) &&
@@ -118,8 +144,8 @@ internal sealed record LaunchPaths(
         return new LaunchPaths(
             root,
             shared,
-            Path.Combine(shared, "libraries"),
-            Path.Combine(shared, "assets"),
+            Path.Combine(libraries, "libraries"),
+            Path.Combine(assets, "assets"),
             natives);
     }
 }

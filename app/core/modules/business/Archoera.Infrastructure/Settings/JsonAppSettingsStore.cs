@@ -161,6 +161,13 @@ public sealed class JsonAppSettingsStore
                 !root.TryGetProperty("shareLoaderFiles", out var shareElement) ||
                 shareElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
                 shareElement.GetBoolean();
+            // Schema 18 adds the independent asset cache switch. Missing fields
+            // (all older documents) keep the shared default; assets were never
+            // meant to follow the loader-library switch.
+            var shareGameAssets =
+                !root.TryGetProperty("shareGameAssets", out var assetsElement) ||
+                assetsElement.ValueKind is not (JsonValueKind.True or JsonValueKind.False) ||
+                assetsElement.GetBoolean();
             // Schema 16 adds the loader install default. Older documents keep
             // the previous behavior (pure Java on).
             var preferPureJavaLoaderInstall =
@@ -225,6 +232,7 @@ public sealed class JsonAppSettingsStore
                 LogRetentionFiles = logRetentionFiles,
                 LogRetentionMegabytes = logRetentionMb,
                 ShareLoaderFiles = shareLoaderFiles,
+                ShareGameAssets = shareGameAssets,
                 PreferPureJavaLoaderInstall = preferPureJavaLoaderInstall,
                 BackupBeforeUpdate = backupBeforeUpdate,
                 MemoryMode = memoryMode,
@@ -405,6 +413,7 @@ public sealed class JsonAppSettingsStore
             writer.WriteNumber("logRetentionFiles", settings.LogRetentionFiles);
             writer.WriteNumber("logRetentionMb", settings.LogRetentionMegabytes);
             writer.WriteBoolean("shareLoaderFiles", settings.ShareLoaderFiles);
+            writer.WriteBoolean("shareGameAssets", settings.ShareGameAssets);
             writer.WriteBoolean(
                 "preferPureJavaLoaderInstall",
                 settings.PreferPureJavaLoaderInstall);

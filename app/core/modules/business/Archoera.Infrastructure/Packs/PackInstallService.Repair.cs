@@ -345,29 +345,24 @@ public sealed partial class PackInstallService
 
         var loader = instance.Loader.Trim().ToLowerInvariant();
         var game = await _gameInstall
-            .BuildAsync(                instance.RootPath,
+            .BuildAsync(
+                instance.RootPath,
                 instance.GameVersion,
                 loader,
                 instance.LoaderVersion,
                 MojangPlatform.Current(),
                 await ResolveSourceModeAsync(cancellationToken).ConfigureAwait(false),
                 cancellationToken,
-                shareLoaderFiles: null)
+                shareLoaderFiles: null,
+                shareGameAssets: null)
             .ConfigureAwait(false);
 
-        ModuleProgress.Report(
-            0,
-            game.Plan.TotalBytes,
-            0,
-            $"Installing Minecraft {instance.GameVersion} + {loader}");
-
-        var download = await _runner
-            .ExecuteAsync(game.Plan, cancellationToken)
+        await ExecutePlansAsync(
+                game.Plans,
+                $"Installing Minecraft {instance.GameVersion} + {loader}",
+                "game/loader",
+                cancellationToken)
             .ConfigureAwait(false);
-        if (!download.Completed)
-        {
-            throw DownloadIncomplete(download, "game/loader");
-        }
 
         PackGameInstallService.CommitInstanceProfile(
             instance.RootPath,
@@ -408,7 +403,8 @@ public sealed partial class PackInstallService
         LoaderKind kind,
         string javaPath,
         CancellationToken cancellationToken,
-        bool? shareLoaderFiles = null)
+        bool? shareLoaderFiles = null,
+        bool? shareGameAssets = null)
     {
         EnsureRunnerAvailable();
 
@@ -449,22 +445,16 @@ public sealed partial class PackInstallService
                 preferMavenMirror: sourceMode == DownloadSourceMode.Mirror,
                 cancellationToken,
                 shareLoaderFiles: shareLoaderFiles,
-                sourceMode: sourceMode)
+                sourceMode: sourceMode,
+                shareGameAssets: shareGameAssets)
             .ConfigureAwait(false);
 
-        ModuleProgress.Report(
-            0,
-            forge.Plan.TotalBytes,
-            0,
-            $"Installing Minecraft {instance.GameVersion} + {kind}");
-
-        var download = await _runner
-            .ExecuteAsync(forge.Plan, cancellationToken)
+        await ExecutePlansAsync(
+                forge.Plans,
+                $"Installing Minecraft {instance.GameVersion} + {kind}",
+                "game/loader",
+                cancellationToken)
             .ConfigureAwait(false);
-        if (!download.Completed)
-        {
-            throw DownloadIncomplete(download, "game/loader");
-        }
 
         var installRoot = LaunchPaths.ResolveLoaderRoot(instance.RootPath, shareLoaderFiles);
         var manifest = await _forgePlanner

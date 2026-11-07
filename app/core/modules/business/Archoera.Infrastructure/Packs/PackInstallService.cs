@@ -442,10 +442,11 @@ public sealed partial class PackInstallService
                 rootPath,
                 cancellationToken)
             .ConfigureAwait(false);
-        var shareLoaderFiles = (await _settings
-                .LoadAsync(cancellationToken)
-                .ConfigureAwait(false))
-            .ShareLoaderFiles;
+        var installSettings = await _settings
+            .LoadAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var shareLoaderFiles = installSettings.ShareLoaderFiles;
+        var shareGameAssets = installSettings.ShareGameAssets;
 
         if (forgeKind is { } kind)
         {
@@ -454,7 +455,8 @@ public sealed partial class PackInstallService
                     kind,
                     javaRuntime!.Path,
                     cancellationToken,
-                    shareLoaderFiles)
+                    shareLoaderFiles,
+                    shareGameAssets)
                 .ConfigureAwait(false);
         }
         else
@@ -468,21 +470,16 @@ public sealed partial class PackInstallService
                     platform,
                     await ResolveSourceModeAsync(cancellationToken).ConfigureAwait(false),
                     cancellationToken,
-                    shareLoaderFiles)
+                    shareLoaderFiles,
+                    shareGameAssets)
                 .ConfigureAwait(false);
 
-            ModuleProgress.Report(
-                0,
-                game.Plan.TotalBytes,
-                0,
-                $"Installing Minecraft {pack.GameVersion} + {game.LoaderKind}");
-            var gameDownload = await _runner
-                .ExecuteAsync(game.Plan, cancellationToken)
+            await ExecutePlansAsync(
+                    game.Plans,
+                    $"Installing Minecraft {pack.GameVersion} + {game.LoaderKind}",
+                    "game/loader",
+                    cancellationToken)
                 .ConfigureAwait(false);
-            if (!gameDownload.Completed)
-            {
-                throw DownloadIncomplete(gameDownload, "game/loader");
-            }
 
             PackGameInstallService.CommitInstanceProfile(
                 instance.RootPath,
@@ -584,14 +581,14 @@ public sealed partial class PackInstallService
                 cancellationToken)
             .ConfigureAwait(false);
 
-        // A brand-new instance has no loader layout yet, so the user's
-        // "share loader files" preference decides where it goes.
-        var shareLoaderFiles = (await _settings
-                .LoadAsync(cancellationToken)
-                .ConfigureAwait(false))
-            .ShareLoaderFiles;
+        // Loader files and assets are independent: a new instance can keep its
+        // own libraries while reusing the shared asset cache, or the reverse.
+        var installSettings = await _settings
+            .LoadAsync(cancellationToken)
+            .ConfigureAwait(false);
+        var shareLoaderFiles = installSettings.ShareLoaderFiles;
+        var shareGameAssets = installSettings.ShareGameAssets;
 
-        DownloadPlan gamePlan;
         string versionId;
         string versionJson;
         if (forgeKind is { } kind)
@@ -601,7 +598,8 @@ public sealed partial class PackInstallService
                     kind,
                     javaRuntime!.Path,
                     cancellationToken,
-                    shareLoaderFiles)
+                    shareLoaderFiles,
+                    shareGameAssets)
                 .ConfigureAwait(false);
             versionId = outcome.VersionId;
             versionJson = outcome.VersionJson;
@@ -617,26 +615,19 @@ public sealed partial class PackInstallService
                     platform,
                     await ResolveSourceModeAsync(cancellationToken).ConfigureAwait(false),
                     cancellationToken,
-                    shareLoaderFiles)
+                    shareLoaderFiles,
+                    shareGameAssets)
                 .ConfigureAwait(false);
 
-            gamePlan = game.Plan;
             versionId = game.VersionId;
             versionJson = game.VersionJson;
 
-            ModuleProgress.Report(
-                0,
-                gamePlan.TotalBytes,
-                0,
-                $"Installing Minecraft {index.MinecraftVersion} + {game.LoaderKind}");
-
-            var gameDownload = await _runner
-                .ExecuteAsync(gamePlan, cancellationToken)
+            await ExecutePlansAsync(
+                    game.Plans,
+                    $"Installing Minecraft {index.MinecraftVersion} + {game.LoaderKind}",
+                    "game/loader",
+                    cancellationToken)
                 .ConfigureAwait(false);
-            if (!gameDownload.Completed)
-            {
-                throw DownloadIncomplete(gameDownload, "game/loader");
-            }
 
             PackGameInstallService.CommitInstanceProfile(
                 instance.RootPath,
@@ -844,6 +835,37 @@ public sealed partial class PackInstallService
             throw new DownloadRunnerException(
                 "DOWNLOADER_MISSING",
                 "archoera-dl was not found; build app/core/modules/downloader and set ARCHOERACX_DL_BIN");
+        }
+    }
+
+    /// <summary>
+    /// Runs the core plan and, when assets live under a different root, the
+    /// asset plan. Each plan keeps its own progress total so the task center
+    /// does not show the same bytes twice.
+    /// </summary>
+    private async Task ExecutePlansAsync(
+        IReadOnlyList<DownloadPlan> plans,
+        string label,
+        string what,
+        CancellationToken cancellationToken)
+    {
+        for (var index = 0; index < plans.Count; index++)
+        {
+            var plan = plans[index];
+            ModuleProgress.Report(
+                0,
+                plan.TotalBytes,
+                0,
+                plans.Count == 1
+                    ? label
+                    : $"{label} ({index + 1}/{plans.Count})");
+            var download = await _runner
+                .ExecuteAsync(plan, cancellationToken)
+                .ConfigureAwait(false);
+            if (!download.Completed)
+            {
+                throw DownloadIncomplete(download, what);
+            }
         }
     }
 

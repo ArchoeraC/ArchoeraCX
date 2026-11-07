@@ -21,14 +21,36 @@ public sealed record PackGameInstallPlan(
     string VersionId,
     string VersionJson,
     string LoaderKind,
-    string LoaderVersion);
+    string LoaderVersion)
+{
+    /// <summary>
+    /// Asset plan when <c>assets/</c> lives under a different root than the
+    /// loader files; <c>null</c> when one plan covers both.
+    /// </summary>
+    public DownloadPlan? AssetsPlan { get; init; }
+
+    /// <summary>Core then asset plan, in execution order.</summary>
+    public IReadOnlyList<DownloadPlan> Plans =>
+        AssetsPlan is null ? [Plan] : [Plan, AssetsPlan];
+}
 
 /// <summary>Forge/NeoForge phase: combined plan + merged version requirements.</summary>
 public sealed record PackForgeInstallPlan(
     DownloadPlan Plan,
     string VersionId,
     string VersionJson,
-    int? RequiredJavaMajor);
+    int? RequiredJavaMajor)
+{
+    /// <summary>
+    /// Asset plan when <c>assets/</c> lives under a different root than the
+    /// loader files; <c>null</c> when one plan covers both.
+    /// </summary>
+    public DownloadPlan? AssetsPlan { get; init; }
+
+    /// <summary>Core then asset plan, in execution order.</summary>
+    public IReadOnlyList<DownloadPlan> Plans =>
+        AssetsPlan is null ? [Plan] : [Plan, AssetsPlan];
+}
 
 /// <summary>Loader profile endpoints, injectable for tests and mirrors.</summary>
 public sealed record LoaderProfileEndpoints(Uri Fabric, Uri Quilt)
@@ -131,6 +153,14 @@ public sealed class PackGameInstallService
     /// <param name="loaderKind">vanilla, fabric or quilt.</param>
     /// <param name="loaderVersion">Exact loader build (empty for vanilla).</param>
     /// <param name="platform">Target OS/arch.</param>
+    /// <param name="shareLoaderFiles">
+    /// Libraries/client jar follow the shared game root; <c>null</c> follows the
+    /// layout already on disk.
+    /// </param>
+    /// <param name="shareGameAssets">
+    /// <c>assets/</c> follows the shared game root. Independent of
+    /// <paramref name="shareLoaderFiles"/>, so mixed layouts produce two plans.
+    /// </param>
     public async Task<PackGameInstallPlan> BuildAsync(
         string instanceRoot,
         string gameVersion,
@@ -139,7 +169,8 @@ public sealed class PackGameInstallService
         MojangPlatform platform,
         DownloadSourceMode sourceMode = DownloadSourceMode.Auto,
         CancellationToken cancellationToken = default,
-        bool? shareLoaderFiles = true)
+        bool? shareLoaderFiles = true,
+        bool? shareGameAssets = true)
     {
         ArgumentNullException.ThrowIfNull(platform);
         ArgumentException.ThrowIfNullOrWhiteSpace(instanceRoot);
@@ -147,6 +178,18 @@ public sealed class PackGameInstallService
 
         var kind = loaderKind.Trim().ToLowerInvariant();
         var installRoot = LaunchPaths.ResolveLoaderRoot(instanceRoot, shareLoaderFiles);
+        var gameRoot = LaunchPaths.ResolveInstallRoot(instanceRoot);
+        var instanceRootFull = Path.TrimEndingDirectorySeparator(
+            Path.GetFullPath(instanceRoot));
+        var assetsRoot = shareGameAssets switch
+        {
+            true => gameRoot,
+            false => instanceRootFull,
+            // Repair follows the layout already on disk.
+            null => Directory.Exists(Path.Combine(instanceRootFull, "assets"))
+                ? instanceRootFull
+                : gameRoot,
+        };
         loaderVersion = LoaderVersionText.Normalize(kind, gameVersion, loaderVersion);
 
         if (kind == "vanilla")
@@ -162,12 +205,16 @@ public sealed class PackGameInstallService
             var json = await _mojang
                 .GetVersionJsonAsync(gameVersion, cancellationToken)
                 .ConfigureAwait(false);
+            var vanillaSplit = DownloadPlanSplitter.SplitAssets(vanillaPlan, assetsRoot);
             return new PackGameInstallPlan(
-                vanillaPlan,
+                vanillaSplit.Core,
                 gameVersion,
                 Encoding.UTF8.GetString(json).TrimStart('\uFEFF'),
                 "vanilla",
-                string.Empty);
+                string.Empty)
+            {
+                AssetsPlan = vanillaSplit.Assets,
+            };
         }
 
         if (kind is not ("fabric" or "quilt"))
@@ -249,12 +296,16 @@ public sealed class PackGameInstallService
                 clientMirrorId: gameVersion)
             .ConfigureAwait(false);
 
+        var split = DownloadPlanSplitter.SplitAssets(plan, assetsRoot);
         return new PackGameInstallPlan(
-            plan,
+            split.Core,
             profileId,
             Encoding.UTF8.GetString(effective.Json).TrimStart('\uFEFF'),
             kind,
-            loaderVersion);
+            loaderVersion)
+        {
+            AssetsPlan = split.Assets,
+        };
     }
 
     /// <summary>
@@ -323,12 +374,24 @@ public sealed class PackGameInstallService
         bool preferMavenMirror,
         CancellationToken cancellationToken = default,
         bool? shareLoaderFiles = true,
-        DownloadSourceMode sourceMode = DownloadSourceMode.Auto)
+        DownloadSourceMode sourceMode = DownloadSourceMode.Auto,
+        bool? shareGameAssets = true)
     {
         ArgumentNullException.ThrowIfNull(platform);
         ArgumentException.ThrowIfNullOrWhiteSpace(installerPath);
 
         var installRoot = LaunchPaths.ResolveLoaderRoot(instanceRoot, shareLoaderFiles);
+        var gameRoot = LaunchPaths.ResolveInstallRoot(instanceRoot);
+        var instanceRootFull = Path.TrimEndingDirectorySeparator(
+            Path.GetFullPath(instanceRoot));
+        var assetsRoot = shareGameAssets switch
+        {
+            true => gameRoot,
+            false => instanceRootFull,
+            null => Directory.Exists(Path.Combine(instanceRootFull, "assets"))
+                ? instanceRootFull
+                : gameRoot,
+        };
         var options = preferMavenMirror
             ? new ForgeDownloadPlanOptions { MavenMirror = ForgeMavenMirror.Bmclapi }
             : null;
@@ -354,11 +417,15 @@ public sealed class PackGameInstallService
             plan = ForgePlanMirror.Apply(plan, ForgeMavenMirror.Bmclapi);
         }
 
+        var split = DownloadPlanSplitter.SplitAssets(plan, assetsRoot);
         return new PackForgeInstallPlan(
-            plan,
+            split.Core,
             result.Version.Id,
             Encoding.UTF8.GetString(result.Version.Json).TrimStart('\uFEFF'),
-            result.Version.Version.JavaVersion?.MajorVersion);
+            result.Version.Version.JavaVersion?.MajorVersion)
+        {
+            AssetsPlan = split.Assets,
+        };
     }
 
     private async Task<string> FetchProfileAsync(

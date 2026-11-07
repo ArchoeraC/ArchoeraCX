@@ -113,6 +113,77 @@ public sealed class LoaderRootTests
     }
 
     [Fact]
+    public void Plan_roots_are_independent_for_assets_and_loader_files()
+    {
+        var directory = TempDirectory();
+        try
+        {
+            var gameRoot = Path.Combine(directory, "minecraft");
+            var instanceRoot = Path.Combine(gameRoot, "versions", "AutumnTown");
+            Directory.CreateDirectory(instanceRoot);
+
+            var shared = LaunchPaths.ResolvePlanRoots(
+                instanceRoot,
+                shareLoaderFiles: true,
+                shareGameAssets: true);
+            Assert.Equal(Path.GetFullPath(gameRoot), shared.GameRoot);
+            Assert.Equal(Path.GetFullPath(gameRoot), shared.LoaderRoot);
+            Assert.Equal(Path.GetFullPath(gameRoot), shared.AssetsRoot);
+
+            var isolatedLoader = LaunchPaths.ResolvePlanRoots(
+                instanceRoot,
+                shareLoaderFiles: false,
+                shareGameAssets: true);
+            Assert.Equal(Path.GetFullPath(instanceRoot), isolatedLoader.LoaderRoot);
+            Assert.Equal(Path.GetFullPath(gameRoot), isolatedLoader.AssetsRoot);
+
+            var isolatedAssets = LaunchPaths.ResolvePlanRoots(
+                instanceRoot,
+                shareLoaderFiles: true,
+                shareGameAssets: false);
+            Assert.Equal(Path.GetFullPath(gameRoot), isolatedAssets.LoaderRoot);
+            Assert.Equal(Path.GetFullPath(instanceRoot), isolatedAssets.AssetsRoot);
+
+            var fullyIsolated = LaunchPaths.ResolvePlanRoots(
+                instanceRoot,
+                shareLoaderFiles: false,
+                shareGameAssets: false);
+            Assert.Equal(Path.GetFullPath(instanceRoot), fullyIsolated.LoaderRoot);
+            Assert.Equal(Path.GetFullPath(instanceRoot), fullyIsolated.AssetsRoot);
+        }
+        finally
+        {
+            Delete(directory);
+        }
+    }
+
+    [Fact]
+    public void Resolve_decouples_an_existing_asset_copy_from_library_sharing()
+    {
+        var directory = TempDirectory();
+        try
+        {
+            var gameRoot = Path.Combine(directory, "minecraft");
+            var instanceRoot = Path.Combine(gameRoot, "versions", "AutumnTown");
+            Directory.CreateDirectory(Path.Combine(instanceRoot, "assets"));
+            Directory.CreateDirectory(Path.Combine(gameRoot, "libraries"));
+
+            var paths = LaunchPaths.Resolve(instanceRoot);
+
+            Assert.Equal(
+                Path.GetFullPath(Path.Combine(instanceRoot, "assets")),
+                paths.AssetsRoot);
+            Assert.Equal(
+                Path.GetFullPath(Path.Combine(gameRoot, "libraries")),
+                paths.LibrariesRoot);
+        }
+        finally
+        {
+            Delete(directory);
+        }
+    }
+
+    [Fact]
     public void Commit_writes_the_profile_into_the_instance_folder()
     {
         var directory = TempDirectory();

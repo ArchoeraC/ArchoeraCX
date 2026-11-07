@@ -2,6 +2,7 @@
 class LoaderPlanResult {
   const LoaderPlanResult({
     required this.plan,
+    this.plans = const [],
     required this.versionId,
     required this.versionJson,
     required this.requiresJava,
@@ -13,6 +14,10 @@ class LoaderPlanResult {
   });
 
   final Map<String, Object?> plan;
+
+  /// Every plan that must run. Usually one; two when the asset cache and the
+  /// loader files live under different roots. Falls back to [plan].
+  final List<Map<String, Object?>> plans;
   final String versionId;
   final String versionJson;
 

@@ -563,6 +563,57 @@ public sealed class SettingsTests
     }
 
     [Fact]
+    public async Task Module_persists_the_independent_asset_sharing_preference()
+    {
+        var directory = TempDirectory();
+        try
+        {
+            var service = new SettingsModuleService(
+                new JsonAppSettingsStore(Path.Combine(directory, "data")));
+
+            using var defaults = JsonDocument.Parse(
+                await service.HandleAsync("settings.get", "{}", CancellationToken.None));
+            Assert.True(defaults.RootElement
+                .GetProperty("data")
+                .GetProperty("settings")
+                .GetProperty("shareGameAssets")
+                .GetBoolean());
+
+            using var setDocument = JsonDocument.Parse(
+                await service.HandleAsync(
+                    "settings.set",
+                    """{"shareGameAssets":false}""",
+                    CancellationToken.None));
+            Assert.True(setDocument.RootElement.GetProperty("ok").GetBoolean());
+
+            using var getDocument = JsonDocument.Parse(
+                await service.HandleAsync("settings.get", "{}", CancellationToken.None));
+            Assert.False(getDocument.RootElement
+                .GetProperty("data")
+                .GetProperty("settings")
+                .GetProperty("shareGameAssets")
+                .GetBoolean());
+
+            // Round-trip the on-disk document too: a restart must keep it.
+            var reloaded = await new JsonAppSettingsStore(
+                    Path.Combine(directory, "data"))
+                .LoadAsync(CancellationToken.None);
+            Assert.False(reloaded.ShareGameAssets);
+
+            using var invalid = JsonDocument.Parse(
+                await service.HandleAsync(
+                    "settings.set",
+                    """{"shareGameAssets":"yes"}""",
+                    CancellationToken.None));
+            Assert.False(invalid.RootElement.GetProperty("ok").GetBoolean());
+        }
+        finally
+        {
+            Delete(directory);
+        }
+    }
+
+    [Fact]
     public async Task Module_persists_the_loader_sharing_preference()
     {
         var directory = TempDirectory();

@@ -295,6 +295,73 @@ public sealed class PackGameInstallServiceTests
     }
 
     [Fact]
+    public async Task Asset_sharing_is_independent_of_loader_file_sharing()
+    {
+        var handler = new FakeHttpMessageHandler();
+        handler.EnqueueJson("""
+                            {
+                              "id": "fabric-loader-0.19.3-1.20.1",
+                              "inheritsFrom": "1.20.1",
+                              "mainClass": "net.fabricmc.loader.impl.launch.knot.KnotClient",
+                              "libraries": []
+                            }
+                            """);
+
+        var gameRoot = Path.Combine(
+            Path.GetTempPath(),
+            "archoera-pack-roots",
+            Guid.NewGuid().ToString("N"));
+        var instanceRoot = Path.Combine(gameRoot, "versions", "Pack");
+        Directory.CreateDirectory(instanceRoot);
+        try
+        {
+            var service = new PackGameInstallService(
+                new FakeMojangMetadata(),
+                new HttpClient(handler),
+                new LoaderProfileEndpoints(
+                    new Uri("https://meta.fabricmc.net/v2/"),
+                    new Uri("https://meta.quiltmc.org/v3/")));
+
+            var result = await service.BuildAsync(
+                instanceRoot,
+                "1.20.1",
+                "fabric",
+                "0.19.3",
+                MojangPlatform.LinuxX64,
+                shareLoaderFiles: false,
+                shareGameAssets: true);
+
+            // Loader files stay in the instance, assets go back to the shared
+            // game root: two plans, two roots, no duplicated asset download.
+            Assert.Equal(Path.GetFullPath(instanceRoot), result.Plan.Root);
+            Assert.NotNull(result.AssetsPlan);
+            Assert.Equal(Path.GetFullPath(gameRoot), result.AssetsPlan!.Root);
+            Assert.Contains(
+                result.Plan.Files,
+                file => file.Dest.StartsWith(
+                    "versions/fabric-loader-0.19.3-1.20.1/",
+                    StringComparison.Ordinal));
+            Assert.DoesNotContain(
+                result.Plan.Files,
+                file => DownloadPlanSplitter.IsAsset(file.Dest));
+            Assert.Contains(
+                result.AssetsPlan.Files,
+                file => file.Dest == MojangTestData.AssetAPath);
+        }
+        finally
+        {
+            try
+            {
+                Directory.Delete(gameRoot, recursive: true);
+            }
+            catch
+            {
+                // best effort
+            }
+        }
+    }
+
+    [Fact]
     public async Task Fabric_profile_survives_transient_maven_timeouts()
     {
         var handler = new FakeHttpMessageHandler();

@@ -632,6 +632,11 @@
   "@settingsShareLoaderFiles": {
     "description": "Forge/NeoForge 安装弹窗勾选项的全局默认值。"
   },
+  "settingsShareGameAssets": "共享游戏资源（assets）",
+  "settingsShareGameAssetsDesc": "Minecraft 的 assets 与索引只装一份在游戏目录，所有实例和整合包共用。取消勾选则每个实例单独保存一份。此开关与「共享加载器文件」相互独立。",
+  "@settingsShareGameAssets": {
+    "description": "共享 assets 缓存的独立开关；加载器库由另一个开关控制。"
+  },
   "@settingsShareLoaderFilesDesc": {},
   "settingsPreferPureJavaLoaderInstall": "优先使用官方安装器（纯 Java）",
   "settingsPreferPureJavaLoaderInstallDesc": "加载器安装弹窗默认选中“使用官方安装器（纯 Java 模式）”；仍可在单次安装中改为标准 Java 流程。1.7.10 及更早的安装器没有客户端命令行，会自动回退到标准流程。",

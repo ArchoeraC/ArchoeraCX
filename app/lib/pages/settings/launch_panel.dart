@@ -175,6 +175,17 @@ class _LaunchSettingsPanelState extends ConsumerState<_LaunchSettingsPanel> {
     }
   }
 
+  Future<void> _setShareGameAssets(bool enabled) async {
+    try {
+      await ref
+          .read(appSettingsProvider.notifier)
+          .setRuntimeOptions(shareGameAssets: enabled);
+    } catch (error) {
+      if (!mounted) return;
+      toast('$error', type: ToastType.error);
+    }
+  }
+
   Future<void> _setPreferPureJavaLoaderInstall(bool enabled) async {
     try {
       await ref
@@ -214,6 +225,7 @@ class _LaunchSettingsPanelState extends ConsumerState<_LaunchSettingsPanel> {
     final tokens = context.tokens;
     final settings = widget.settings;
     final shareLoaderFiles = settings?.shareLoaderFiles ?? true;
+    final shareGameAssets = settings?.shareGameAssets ?? true;
     final preferPureJavaLoaderInstall =
         settings?.preferPureJavaLoaderInstall ?? true;
     final gameOptimization = settings?.gameOptimization ?? true;
@@ -264,6 +276,16 @@ class _LaunchSettingsPanelState extends ConsumerState<_LaunchSettingsPanel> {
             key: const ValueKey('settings-share-loader-files'),
             value: shareLoaderFiles,
             onChanged: _setShareLoaderFiles,
+          ),
+        ),
+        _AppearanceTile(
+          icon: AppIcons.folder,
+          title: l10n.settingsShareGameAssets,
+          subtitle: l10n.settingsShareGameAssetsDesc,
+          trailing: Switch(
+            key: const ValueKey('settings-share-game-assets'),
+            value: shareGameAssets,
+            onChanged: _setShareGameAssets,
           ),
         ),
         _AppearanceTile(

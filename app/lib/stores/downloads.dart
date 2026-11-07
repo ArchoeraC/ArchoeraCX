@@ -91,16 +91,18 @@ class DownloadsNotifier extends Notifier<void> {
 
     _detach(
       () => _runUpdate(instance, () async {
-        final result = await client.executeDownload(
-          plan.plan,
-          label: '${instance.name} · ${instance.gameVersion}',
-        );
-        if (!result.ok) {
-          throw StateError(
-            result.stderr?.trim().isNotEmpty == true
-                ? result.stderr!.trim()
-                : 'Game download failed (${result.status}).',
+        for (final item in plan.plans) {
+          final result = await client.executeDownload(
+            item,
+            label: '${instance.name} · ${instance.gameVersion}',
           );
+          if (!result.ok) {
+            throw StateError(
+              result.stderr?.trim().isNotEmpty == true
+                  ? result.stderr!.trim()
+                  : 'Game download failed (${result.status}).',
+            );
+          }
         }
         // A loader instance launches from its merged profile. Writing the
         // vanilla JSON over it (the instance root can be versions/<game>) is
@@ -178,13 +180,15 @@ class DownloadsNotifier extends Notifier<void> {
 
     _detach(
       () => _runUpdate(instance, () async {
-        final result = await client.executeDownload(plan.plan, label: label);
-        if (!result.ok) {
-          throw StateError(
-            result.stderr?.trim().isNotEmpty == true
-                ? result.stderr!.trim()
-                : 'Game download failed (${result.status}).',
-          );
+        for (final item in plan.plans) {
+          final result = await client.executeDownload(item, label: label);
+          if (!result.ok) {
+            throw StateError(
+              result.stderr?.trim().isNotEmpty == true
+                  ? result.stderr!.trim()
+                  : 'Game download failed (${result.status}).',
+            );
+          }
         }
         await client.commitLoaderVersion(
           root: plan.installRoot.isEmpty ? instance.rootPath : plan.installRoot,
@@ -478,13 +482,15 @@ class DownloadsNotifier extends Notifier<void> {
 
     _detach(
       () => _runUpdate(instance, () async {
-        final result = await client.executeDownload(plan.plan, label: label);
-        if (!result.ok) {
-          throw StateError(
-            result.stderr?.trim().isNotEmpty == true
-                ? result.stderr!.trim()
-                : 'Loader download failed (${result.status}).',
-          );
+        for (final item in plan.plans) {
+          final result = await client.executeDownload(item, label: label);
+          if (!result.ok) {
+            throw StateError(
+              result.stderr?.trim().isNotEmpty == true
+                  ? result.stderr!.trim()
+                  : 'Loader download failed (${result.status}).',
+            );
+          }
         }
         await client.commitLoaderVersion(
           root: installRoot,

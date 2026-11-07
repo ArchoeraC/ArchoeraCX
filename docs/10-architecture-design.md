@@ -1843,7 +1843,7 @@ void _drain() {
 
 - `instance.update` 新增可选 `overrides` 对象，语义是 **merge patch**：键缺省 = 不改变，显式 `null` = 清除，有值 = 设置；`instance.list` / `instance.create` / `instance.update` 返回的实例对象**始终**带 `overrides`（无覆盖为 `{}`）。
 - `loader.plan` / `loader.commit` / `loader.repair` 成功后，客户端调用 `instance.update` 同步 `loader` / `loaderVersion`；否则实例卡片、依赖检查和启动预检会继续读旧加载器版本。
-- 全局 `settings.json`（schema 17）另有 `wrapperCommand`（string ≤ 4096）、`environment`（object ≤ 64 项）、`preLoadCommand` / `preLaunchCommand` / `postExitCommand`（string ≤ 4096）、`maximized`（与 `fullscreen` 互斥）、`enableGameMode` / `enableMangoHud` / `useZink`（Linux 预设）、`backupBeforeUpdate`（bool，默认 `true`，更新前快照与失败回滚开关），以及仅用于高级原生库的 `developerMode` + `nativeGlfwPath` / `nativeOpenALPath` / `nativeSdlPath`。开发者模式与下载合规的开发者模式无关。启动环境合并顺序：自动优化（dGPU）→ 性能预设 → 全局 → 实例；实例 `{}` 清空全局环境。`JAVA_TOOL_OPTIONS` / `_JAVA_OPTIONS` / `JDK_JAVA_OPTIONS` / `CLASSPATH` 一律拒绝并在子进程中剥离。
+- 全局 `settings.json`（schema 18）新增 `shareGameAssets`（bool，默认 `true`）：`assets/` 独立于加载器库决定是否共享；缺失时按共享处理。另有 `wrapperCommand`（string ≤ 4096）、`environment`（object ≤ 64 项）、`preLoadCommand` / `preLaunchCommand` / `postExitCommand`（string ≤ 4096）、`maximized`（与 `fullscreen` 互斥）、`enableGameMode` / `enableMangoHud` / `useZink`（Linux 预设）、`backupBeforeUpdate`（bool，默认 `true`，更新前快照与失败回滚开关），以及仅用于高级原生库的 `developerMode` + `nativeGlfwPath` / `nativeOpenALPath` / `nativeSdlPath`。开发者模式与下载合规的开发者模式无关。启动环境合并顺序：自动优化（dGPU）→ 性能预设 → 全局 → 实例；实例 `{}` 清空全局环境。`JAVA_TOOL_OPTIONS` / `_JAVA_OPTIONS` / `JDK_JAVA_OPTIONS` / `CLASSPATH` 一律拒绝并在子进程中剥离。
 - 启动时 C# 用 `InstanceOverrides.ApplyTo(AppSettings)` 把实例覆盖合到全局设置，再选 Java、构建 LaunchPlan。
 - SQLite 只做索引，**不存** `overrides`；权威源仍是 `<instance root>/.archoera/instance.json`。
 
@@ -1873,8 +1873,8 @@ void _drain() {
 
 | 内容 | 位置 | 说明 |
 |---|---|---|
-| libraries | `shared/libraries/` | 所有实例共享；Forge processor 产物按版本落位 |
-| assets | `shared/assets/` | `objects/xx/hash` + `indexes/`；legacy/virtual 支持 |
+| libraries | `shared/libraries/` | 默认所有实例共享；Forge processor 产物按版本落位。`shareLoaderFiles=false` 时实例自带 `libraries/` |
+| assets | `shared/assets/` | `objects/xx/hash` + `indexes/`；legacy/virtual 支持。`shareGameAssets=false` 时实例自带 `assets/`；两个开关相互独立 |
 | versions | `shared/versions/<id>/` | 版本 JSON/jar；加载器合并 profile 不放这里，始终写实例根 `<instance>/<instance>.json` |
 | 内容库 | `downloads/objects/<algo>/<xx>/<hash>` | hash 校验后写入；硬链接/复制到实例 |
 | 实例 gameDir | `instances/<id>/.minecraft/` | Mod/配置/存档；不共享 |
@@ -2490,7 +2490,7 @@ public interface IDownloadProvider {
 | `loader.verify` | C# | `quick`/`full` 两种深度校验生成物与空 URL 库（不写文件） |
 | `loader.versions` | C# | 按游戏版本列出 Fabric/Quilt/Forge/NeoForge 加载器版本；中国大陆网络镜像优先（Fabric 用 fabric-meta、Forge 用 per-game JSON、NeoForge 用 Maven 镜像），其他地区官方优先失败回退，结果缓存 10 分钟 |
 | `loader.check` | C# | 从实例安装目录定位 installer 后执行 quick/full 校验 |
-| `loader.plan` | C# | Forge/NeoForge 从本地 installer 生成原版 + 加载器依赖 + installer 组合计划；Fabric/Quilt 从 profile JSON 生成原版 + 加载器计划（无 installer/processors） |
+| `loader.plan` | C# | Forge/NeoForge 从本地 installer 生成原版 + 加载器依赖 + installer 组合计划；Fabric/Quilt 从 profile JSON 生成原版 + 加载器计划（无 installer/processors）。`assets/` 根与加载器根不一致时，`data.plans` 返回两个计划（核心 + assets），`data.plan` 仍为核心计划供旧客户端使用 |
 | `loader.commit` | C# | 原子写入实例根 `<instance>/<instance>.json` |
 | `loader.repair` | C# | 从最早缺失 processor 重跑；写回校验结果（processors 需要 JVM） |
 | `loader.autoRepair` | C# | 按实例补全下载；Forge/NeoForge 重跑 processors；提交合并版（依赖检查 UI） |

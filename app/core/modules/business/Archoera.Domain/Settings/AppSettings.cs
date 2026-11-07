@@ -26,6 +26,12 @@ namespace Archoera.Domain.Settings;
 /// game root so every instance of that loader build reuses them. When false,
 /// each instance keeps its own <c>libraries/</c> and <c>versions/&lt;id&gt;/</c>.
 /// </param>
+/// <param name="ShareGameAssets">
+/// Installs <c>assets/</c> once in the game root so every instance and every
+/// pack reuses the same objects. When false, each instance keeps its own
+/// <c>assets/</c>. This is independent of <paramref name="ShareLoaderFiles"/>:
+/// a shared asset cache can be combined with per-instance loader libraries.
+/// </param>
 /// <param name="PreferPureJavaLoaderInstall">
 /// Default for the loader install dialog: run the official installer with
 /// <c>--installClient</c> instead of the launcher's native processor pipeline.
@@ -141,6 +147,7 @@ public sealed record AppSettings(
     int LogRetentionFiles = 10,
     int LogRetentionMegabytes = 32,
     bool ShareLoaderFiles = true,
+    bool ShareGameAssets = true,
     bool PreferPureJavaLoaderInstall = true,
     string MemoryMode = "auto",
     bool GameOptimization = true,
@@ -160,7 +167,7 @@ public sealed record AppSettings(
     bool BackupBeforeUpdate = true)
 {
     /// <summary>Current settings document schema.</summary>
-    public const int CurrentSchemaVersion = 17;
+    public const int CurrentSchemaVersion = 18;
 
     /// <summary>Supported heap sizing modes.</summary>
     public static class MemoryModes

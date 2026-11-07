@@ -1027,6 +1027,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Forge/NeoForge libraries and processor output are installed once in the game folder and reused by every instance of that loader build. Each instance keeps its merged launch profile in its own folder. Untick to keep the libraries inside each instance.';
 
   @override
+  String get settingsShareGameAssets => 'Share game assets';
+
+  @override
+  String get settingsShareGameAssetsDesc =>
+      'Minecraft assets and their index are installed once in the game folder and reused by every instance and modpack. Untick to keep a separate assets copy inside each instance. This is independent of sharing loader files.';
+
+  @override
   String get settingsPreferPureJavaLoaderInstall =>
       'Prefer the official installer (pure Java)';
 

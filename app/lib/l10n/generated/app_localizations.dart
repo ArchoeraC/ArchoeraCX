@@ -1856,6 +1856,18 @@ abstract class AppLocalizations {
   /// **'Forge/NeoForge libraries and processor output are installed once in the game folder and reused by every instance of that loader build. Each instance keeps its merged launch profile in its own folder. Untick to keep the libraries inside each instance.'**
   String get settingsShareLoaderFilesDesc;
 
+  /// Independent switch for the shared assets cache; loader libraries have their own switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Share game assets'**
+  String get settingsShareGameAssets;
+
+  /// No description provided for @settingsShareGameAssetsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft assets and their index are installed once in the game folder and reused by every instance and modpack. Untick to keep a separate assets copy inside each instance. This is independent of sharing loader files.'**
+  String get settingsShareGameAssetsDesc;
+
   /// Global default for the loader install mode.
   ///
   /// In en, this message translates to:

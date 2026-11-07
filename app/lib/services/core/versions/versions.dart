@@ -53,6 +53,9 @@ mixin CoreClientVersions on CoreTransport {
     final decoded = decodeEnvelope(jsonText, fallbackMethod: methodName);
     final data = asMap(decoded['data'], methodName);
     final plan = asMap(data['plan'], methodName);
+    final plans = asList(data['plans'])
+        .map((item) => asMap(item, methodName))
+        .toList(growable: false);
     final id = asString(data['versionId']);
     final versionJson = asString(data['versionJson']);
     final installRoot = asString(data['installRoot']);
@@ -61,6 +64,7 @@ mixin CoreClientVersions on CoreTransport {
     }
     return VanillaInstallPlan(
       plan: plan,
+      plans: plans.isEmpty ? [plan] : plans,
       versionId: id,
       versionJson: versionJson,
       installRoot: installRoot,

@@ -40,6 +40,7 @@ class AppSettings {
     this.logRetentionFiles = 10,
     this.logRetentionMegabytes = 32,
     this.shareLoaderFiles = true,
+    this.shareGameAssets = true,
     this.preferPureJavaLoaderInstall = true,
     this.backupBeforeUpdate = true,
     this.memoryMode = 'auto',
@@ -155,6 +156,10 @@ class AppSettings {
   /// each instance keeps its own `libraries/` and `versions/<id>/`.
   final bool shareLoaderFiles;
 
+  /// Installs `assets/` once in the game root so every instance and pack
+  /// reuses the same objects. Independent of [shareLoaderFiles].
+  final bool shareGameAssets;
+
   /// Default for the loader install dialog: run the official installer with
   /// `--installClient` instead of the launcher's native processor pipeline.
   /// The dialog can still override it for one install.
@@ -253,6 +258,7 @@ class AppSettings {
         512,
       ),
       shareLoaderFiles: value['shareLoaderFiles'] != false,
+      shareGameAssets: value['shareGameAssets'] != false,
       preferPureJavaLoaderInstall:
           value['preferPureJavaLoaderInstall'] != false,
       backupBeforeUpdate: value['backupBeforeUpdate'] != false,

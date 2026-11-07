@@ -119,6 +119,7 @@ internal static class SettingsModuleJson
             writer.WriteNumber("logRetentionFiles", settings.LogRetentionFiles);
             writer.WriteNumber("logRetentionMb", settings.LogRetentionMegabytes);
             writer.WriteBoolean("shareLoaderFiles", settings.ShareLoaderFiles);
+            writer.WriteBoolean("shareGameAssets", settings.ShareGameAssets);
             writer.WriteBoolean(
                 "preferPureJavaLoaderInstall",
                 settings.PreferPureJavaLoaderInstall);
