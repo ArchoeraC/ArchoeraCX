@@ -37,7 +37,9 @@ void main() {
       final current = await client.currentAccount();
       expect(current?.id, account.id);
 
-      expect(await client.removeAccount(account.id), isTrue);
+      final removal = await client.removeAccountDetailed(account.id);
+      expect(removal.deleted, isTrue);
+      expect(removal.credentialDeleted, isTrue);
       final remaining = await client.listAccounts();
       expect(remaining.any((item) => item.id == account.id), isFalse);
     },

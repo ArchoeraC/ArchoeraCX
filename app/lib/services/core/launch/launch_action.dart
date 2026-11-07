@@ -217,6 +217,7 @@ String _launchErrorMessage(
   CoreException(code: 'ONLINE_LAUNCH_NOT_READY') => l10n.launchOnlineNotReady,
   CoreException(code: 'PREMIUM_ACCOUNT_REQUIRED') =>
     l10n.accountPremiumRequired,
+  CoreException(code: 'E_VAULT') => l10n.credentialVaultUnavailable,
   CoreException(code: 'JAVA_MISSING' || 'JAVA_VERSION_MISMATCH') =>
     l10n.launchJavaMissing,
   CoreException(code: 'LOADER_NOT_INSTALLED') => l10n.launchLoaderNotInstalled,

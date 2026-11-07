@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Archoera.Application.Accounts;
 using Archoera.Domain.Accounts;
 using Archoera.Infrastructure.Accounts;
 using Archoera.Infrastructure.Settings;
@@ -101,6 +102,7 @@ public sealed class AccountAuthTests
                 CancellationToken.None);
             using var removedDocument = JsonDocument.Parse(removed);
             Assert.True(removedDocument.RootElement.GetProperty("data").GetProperty("deleted").GetBoolean());
+            Assert.True(removedDocument.RootElement.GetProperty("data").GetProperty("credentialDeleted").GetBoolean());
             Assert.Empty(await store.ListAsync());
             Assert.Null(await store.GetCredentialAsync(item.Id));
         }
@@ -281,6 +283,107 @@ public sealed class AccountAuthTests
                     .GetProperty("account")
                     .GetProperty("kind")
                     .GetString());
+        }
+        finally
+        {
+            Delete(directory);
+        }
+    }
+
+    [Fact]
+    public async Task Vault_failure_is_reported_as_a_vault_error_not_a_missing_premium_account()
+    {
+        var directory = TempDirectory();
+        try
+        {
+            var store = new JsonAccountStore(directory);
+            await store.SaveAsync(new AccountRecord(
+                "ms-premium",
+                AccountKind.Microsoft,
+                "Premium",
+                Uuid,
+                "xuid",
+                null,
+                null,
+                false,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow));
+            await store.SaveCredentialAsync(new AccountCredential(
+                "ms-premium",
+                "ms-refresh",
+                "mc-access",
+                DateTimeOffset.UtcNow.AddHours(1),
+                null,
+                DateTimeOffset.UtcNow));
+
+            var credentials = new FailingVaultStore(store, failReads: true);
+            var service = new AccountModuleService(
+                store,
+                credentials,
+                auth: null,
+                dataRoot: directory);
+
+            var blocked = await service.HandleAsync(
+                "account.login.offline",
+                """{"name":"Steve","requirePremium":true}""",
+                CancellationToken.None);
+            using var document = JsonDocument.Parse(blocked);
+            Assert.False(document.RootElement.GetProperty("ok").GetBoolean());
+            Assert.Equal(
+                "E_VAULT",
+                document.RootElement.GetProperty("error").GetProperty("code").GetString());
+        }
+        finally
+        {
+            Delete(directory);
+        }
+    }
+
+    [Fact]
+    public async Task Account_can_be_removed_when_the_vault_cannot_delete_its_credential()
+    {
+        var directory = TempDirectory();
+        try
+        {
+            var store = new JsonAccountStore(directory);
+            await store.SaveAsync(new AccountRecord(
+                "ms-premium",
+                AccountKind.Microsoft,
+                "Premium",
+                Uuid,
+                "xuid",
+                null,
+                null,
+                false,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow));
+            await store.SaveCredentialAsync(new AccountCredential(
+                "ms-premium",
+                "ms-refresh",
+                "mc-access",
+                DateTimeOffset.UtcNow.AddHours(1),
+                null,
+                DateTimeOffset.UtcNow));
+
+            var credentials = new FailingVaultStore(store, failDeletes: true);
+            var service = new AccountModuleService(
+                store,
+                credentials,
+                auth: null,
+                dataRoot: directory);
+
+            var removed = await service.HandleAsync(
+                "account.remove",
+                """{"id":"ms-premium"}""",
+                CancellationToken.None);
+            using var document = JsonDocument.Parse(removed);
+            var data = document.RootElement.GetProperty("data");
+            Assert.True(document.RootElement.GetProperty("ok").GetBoolean());
+            Assert.True(data.GetProperty("deleted").GetBoolean());
+            Assert.False(data.GetProperty("credentialDeleted").GetBoolean());
+            Assert.Empty(await store.ListAsync());
         }
         finally
         {
@@ -524,6 +627,48 @@ public sealed class AccountAuthTests
 
     private const string ProfileJson =
         """{"id":"11111111222233334444555555555555","name":"Steve","skins":[{"url":"https://textures.test/skin","state":"ACTIVE"}],"capes":[{"url":"https://textures.test/cape","state":"ACTIVE"}]}""";
+
+    /// <summary>
+    /// Wraps a working store and fails the vault paths on demand, so tests can
+    /// cover a broken system keyring without a real vault process.
+    /// </summary>
+    private sealed class FailingVaultStore : IAccountCredentialStore
+    {
+        private readonly IAccountCredentialStore _inner;
+        private readonly bool _failReads;
+        private readonly bool _failDeletes;
+
+        public FailingVaultStore(
+            IAccountCredentialStore inner,
+            bool failReads = false,
+            bool failDeletes = false)
+        {
+            _inner = inner;
+            _failReads = failReads;
+            _failDeletes = failDeletes;
+        }
+
+        public Task<AccountCredential?> GetCredentialAsync(
+            string accountId,
+            CancellationToken cancellationToken = default)
+            => _failReads
+                ? Task.FromException<AccountCredential?>(
+                    new CredentialVaultException("vault unavailable"))
+                : _inner.GetCredentialAsync(accountId, cancellationToken);
+
+        public Task SaveCredentialAsync(
+            AccountCredential credential,
+            CancellationToken cancellationToken = default)
+            => _inner.SaveCredentialAsync(credential, cancellationToken);
+
+        public Task DeleteCredentialAsync(
+            string accountId,
+            CancellationToken cancellationToken = default)
+            => _failDeletes
+                ? Task.FromException(
+                    new CredentialVaultException("vault unavailable"))
+                : _inner.DeleteCredentialAsync(accountId, cancellationToken);
+    }
 
     private static string TempDirectory()
     {

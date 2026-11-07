@@ -3,6 +3,22 @@ import 'dart:convert';
 import '../../../models/account.dart';
 import '../core_transport.dart';
 
+/// Result of an `account.remove` call.
+///
+/// [credentialDeleted] is false when the account metadata was removed but the
+/// credential vault could not clear the stored secret (for example a broken
+/// system keyring). The UI can warn without pretending the account still
+/// exists.
+class AccountRemoval {
+  const AccountRemoval({
+    required this.deleted,
+    required this.credentialDeleted,
+  });
+
+  final bool deleted;
+  final bool credentialDeleted;
+}
+
 /// Account domain binding for the native core: the Microsoft sign-in flows
 /// (`account.login.microsoft.*`), the offline local login and the vault-backed
 /// account registry (`account.list/current/select/refresh/remove`).
@@ -172,6 +188,15 @@ mixin CoreClientAccounts on CoreTransport {
     String id, {
     void Function(int done, int total)? onProgress,
   }) async {
+    final result = await removeAccountDetailed(id, onProgress: onProgress);
+    return result.deleted;
+  }
+
+  /// Removes the account and reports whether its vault credential was cleared.
+  Future<AccountRemoval> removeAccountDetailed(
+    String id, {
+    void Function(int done, int total)? onProgress,
+  }) async {
     const methodName = 'account.remove';
     final jsonText = await runAsync(
       methodName,
@@ -180,7 +205,10 @@ mixin CoreClientAccounts on CoreTransport {
     );
     final decoded = decodeEnvelope(jsonText, fallbackMethod: methodName);
     final data = asMap(decoded['data'], methodName);
-    return data['deleted'] == true;
+    return AccountRemoval(
+      deleted: data['deleted'] == true,
+      credentialDeleted: data['credentialDeleted'] != false,
+    );
   }
 }
 

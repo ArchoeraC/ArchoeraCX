@@ -319,7 +319,11 @@ class AccountsPage extends ConsumerWidget {
       if (context.mounted) _notify(context, l10n.accountSelected);
     } catch (error) {
       if (context.mounted) {
-        _notify(context, l10n.accountLoginFailed(_message(error)), error: true);
+        _notify(
+          context,
+          l10n.accountLoginFailed(_message(error, l10n)),
+          error: true,
+        );
       }
     }
   }
@@ -348,7 +352,7 @@ class AccountsPage extends ConsumerWidget {
       if (context.mounted) _notify(context, l10n.accountSelected);
     } catch (error) {
       if (context.mounted) {
-        _notify(context, _message(error), error: true);
+        _notify(context, _message(error, l10n), error: true);
       }
     }
   }
@@ -364,7 +368,11 @@ class AccountsPage extends ConsumerWidget {
       if (context.mounted) _notify(context, l10n.accountSessionRefreshed);
     } catch (error) {
       if (context.mounted) {
-        _notify(context, l10n.accountLoginFailed(_message(error)), error: true);
+        _notify(
+          context,
+          l10n.accountLoginFailed(_message(error, l10n)),
+          error: true,
+        );
       }
     }
   }
@@ -385,11 +393,20 @@ class AccountsPage extends ConsumerWidget {
     if (confirmed != true || !context.mounted) return;
 
     try {
-      await ref.read(accountsProvider.notifier).remove(account.id);
-      if (context.mounted) _notify(context, l10n.accountRemoved);
+      final removal = await ref
+          .read(accountsProvider.notifier)
+          .remove(account.id);
+      if (!context.mounted) return;
+      if (!removal.deleted) {
+        _notify(context, l10n.accountRemoveFailed, error: true);
+      } else if (!removal.credentialDeleted) {
+        _notify(context, l10n.accountRemovedVaultWarning, warning: true);
+      } else {
+        _notify(context, l10n.accountRemoved);
+      }
     } catch (error) {
       if (context.mounted) {
-        _notify(context, _message(error), error: true);
+        _notify(context, _message(error, l10n), error: true);
       }
     }
   }
@@ -398,15 +415,25 @@ class AccountsPage extends ConsumerWidget {
     BuildContext context,
     String message, {
     bool error = false,
+    bool warning = false,
   }) {
-    toast(message, type: error ? ToastType.error : ToastType.success);
+    toast(
+      message,
+      type: error
+          ? ToastType.error
+          : warning
+          ? ToastType.warning
+          : ToastType.success,
+    );
   }
 }
 
 /// Presentable text for a CoreClient failure: the message plus the backend
 /// detail when present. One shared copy for the page and the sign-in dialog.
-String _message(Object error) {
+String _message(Object error, AppLocalizations l10n) {
   if (error is CoreException) {
+    // A broken keyring is actionable; the raw vault handshake text is not.
+    if (error.code == 'E_VAULT') return l10n.credentialVaultUnavailable;
     return error.detail == null || error.detail!.isEmpty
         ? error.message
         : '${error.message} (${error.detail})';

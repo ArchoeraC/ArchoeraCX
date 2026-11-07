@@ -2063,6 +2063,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountRemoved => 'Account removed.';
 
   @override
+  String get accountRemovedVaultWarning =>
+      'Account removed, but its stored credential could not be cleared. Signing in again will replace it.';
+
+  @override
+  String get accountRemoveFailed => 'Could not remove the account.';
+
+  @override
+  String get credentialVaultUnavailable =>
+      'The credential vault is unavailable. Check the system keyring (Secret Service / libsecret), then sign in again.';
+
+  @override
   String get accountSelected => 'Current account changed.';
 
   @override

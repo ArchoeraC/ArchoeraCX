@@ -703,7 +703,15 @@ public sealed class LaunchModuleService : IModuleMethodHandler
     {
         if (string.Equals(method, "launch.prepare", StringComparison.Ordinal))
         {
-            return await PrepareAsync(paramsJson, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await PrepareAsync(paramsJson, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (CredentialVaultException exception)
+            {
+                return ModuleJson.Error("E_VAULT", exception.Message);
+            }
         }
 
         if (string.Equals(method, "launch.memory", StringComparison.Ordinal))

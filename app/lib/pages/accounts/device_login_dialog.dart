@@ -85,7 +85,7 @@ class _DeviceLoginDialogState extends ConsumerState<DeviceLoginDialog> {
         return;
       }
       setState(() {
-        _error = _message(error);
+        _error = _message(error, AppLocalizations.of(context));
       });
     }
   }

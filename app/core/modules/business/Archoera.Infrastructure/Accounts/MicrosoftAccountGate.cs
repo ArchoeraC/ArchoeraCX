@@ -35,6 +35,7 @@ public sealed class MicrosoftAccountGate
         try
         {
             var accounts = await _accounts.ListAsync(cancellationToken).ConfigureAwait(false);
+            CredentialVaultException? vaultFailure = null;
             foreach (var account in accounts)
             {
                 if (account.Kind != AccountKind.Microsoft ||
@@ -59,9 +60,13 @@ public sealed class MicrosoftAccountGate
                     // Try the next Microsoft account. Revoked/expired accounts
                     // must not unlock offline or third-party authentication.
                 }
-                catch (CredentialVaultException)
+                catch (CredentialVaultException exception)
                 {
-                    // A broken credential is not a valid premium account.
+                    // A broken vault is not the same as "no premium account":
+                    // remember it and keep looking, because another account
+                    // might still validate. If none does, the caller must see
+                    // the vault error instead of a misleading premium failure.
+                    vaultFailure ??= exception;
                 }
                 catch (Exception)
                 {
@@ -70,6 +75,7 @@ public sealed class MicrosoftAccountGate
                 }
             }
 
+            if (vaultFailure is not null) throw vaultFailure;
             return false;
         }
         finally

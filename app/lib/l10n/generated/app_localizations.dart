@@ -3595,6 +3595,24 @@ abstract class AppLocalizations {
   /// **'Account removed.'**
   String get accountRemoved;
 
+  /// No description provided for @accountRemovedVaultWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Account removed, but its stored credential could not be cleared. Signing in again will replace it.'**
+  String get accountRemovedVaultWarning;
+
+  /// No description provided for @accountRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove the account.'**
+  String get accountRemoveFailed;
+
+  /// No description provided for @credentialVaultUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The credential vault is unavailable. Check the system keyring (Secret Service / libsecret), then sign in again.'**
+  String get credentialVaultUnavailable;
+
   /// No description provided for @accountSelected.
   ///
   /// In en, this message translates to:

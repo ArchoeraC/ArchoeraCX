@@ -811,9 +811,22 @@ public sealed class AccountModuleService : IModuleMethodHandler
         var removed = await _accounts.GetAsync(id, cancellationToken).ConfigureAwait(false);
         // Offline profiles have no vault entry; do not initialize the vault
         // merely to delete an account that never stored credentials.
+        var credentialDeleted = true;
         if (removed is { Kind: not AccountKind.Offline })
         {
-            await _credentials.DeleteCredentialAsync(id, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await _credentials.DeleteCredentialAsync(id, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (CredentialVaultException exception)
+            {
+                // A broken keyring/vault must not trap the account forever:
+                // the metadata is still removed and the orphaned secret is
+                // unreachable until a later sign-in overwrites it.
+                credentialDeleted = false;
+                Log(RemoveMethod, "E_VAULT", exception.Message);
+            }
         }
         var deleted = await _accounts.DeleteAsync(id, cancellationToken).ConfigureAwait(false);
 
@@ -829,7 +842,11 @@ public sealed class AccountModuleService : IModuleMethodHandler
             }
         }
 
-        return ModuleJson.Envelope(writer => writer.WriteBoolean("deleted", deleted));
+        return ModuleJson.Envelope(writer =>
+        {
+            writer.WriteBoolean("deleted", deleted);
+            writer.WriteBoolean("credentialDeleted", credentialDeleted);
+        });
     }
 
     private async Task<AccountRecord> UpsertMicrosoftAccountAsync(

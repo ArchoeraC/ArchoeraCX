@@ -56,8 +56,9 @@ class AccountsNotifier extends AsyncNotifier<List<Account>> {
     await reload();
   }
 
-  Future<void> remove(String id) async {
-    await _client.removeAccount(id);
+  Future<AccountRemoval> remove(String id) async {
+    final result = await _client.removeAccountDetailed(id);
     await reload();
+    return result;
   }
 }

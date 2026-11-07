@@ -1939,6 +1939,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountRemoved => '账户已移除。';
 
   @override
+  String get accountRemovedVaultWarning => '账户已移除，但保险库中的凭据未能清理；重新登录会覆盖它。';
+
+  @override
+  String get accountRemoveFailed => '无法移除账户。';
+
+  @override
+  String get credentialVaultUnavailable =>
+      '凭据保险库不可用。请检查系统密钥环（Secret Service / libsecret）后重新登录。';
+
+  @override
   String get accountSelected => '已切换当前账户。';
 
   @override
