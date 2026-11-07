@@ -6466,7 +6466,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeBackContinue.
   ///
   /// In en, this message translates to:
-  /// **'Let\'s play'**
+  /// **'Continue'**
   String get welcomeBackContinue;
 
   /// Statistics page title.

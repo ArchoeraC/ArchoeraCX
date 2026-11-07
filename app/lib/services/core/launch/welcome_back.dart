@@ -1,8 +1,8 @@
 import '../../../models/account.dart';
 import '../../../models/game_instance.dart';
 
-/// How long every configured instance must have been idle before the
-/// "welcome back" easter egg appears on the next launch.
+/// How long every configured instance must have been idle before a launch
+/// shows the "welcome back" greeting.
 const welcomeBackIdleDuration = Duration(days: 30);
 
 /// Whether every instance has been idle for longer than

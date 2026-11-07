@@ -14,7 +14,6 @@ import '../../../stores/diagnostics.dart';
 import '../../../stores/instances.dart';
 import '../../../stores/preferences.dart';
 import '../../../stores/providers.dart';
-import '../../../theme/tokens.dart';
 import '../core_client.dart';
 import 'launch_memory.dart';
 import 'launch_post_actions.dart';
@@ -23,6 +22,7 @@ import 'welcome_back.dart';
 import '../../../widgets/common/toast.dart';
 import '../../../widgets/launch/launch_failure_dialog.dart';
 import '../../../widgets/launch/launch_progress_dialog.dart';
+import '../../../widgets/launch/welcome_back_dialog.dart';
 import 'launch_progress.dart';
 
 /// Build and start a basic offline launch. UI code only calls this helper;
@@ -57,8 +57,9 @@ Future<void> launchInstance(
   }
 
   // Decide before `launch.start`: a successful start records a fresh timestamp,
-  // so checking afterwards would always hide the easter egg. The greeting itself
-  // waits until the process is running, so it can never delay the game.
+  // so checking afterwards would always hide the greeting. The greeting itself
+  // waits until a game process exists, so opening the launcher without playing
+  // never triggers it.
   final greetReturningPlayer = shouldShowWelcomeBack(
     ref.read(instancesProvider).value ?? const <GameInstance>[],
     now: DateTime.now(),
@@ -160,11 +161,10 @@ Future<void> launchInstance(
     // card immediately shows "played today" instead of the previous session.
     unawaited(instances.refresh());
 
-    // The game is already running; this only delays the launcher window
-    // actions below, never the gameplay. Hiding waits until the greeting is
-    // dismissed so the easter egg is not lost behind a hidden window.
+    // `launch.start` only returns after the game process exists and is being
+    // monitored; whether it later exits normally is not part of this greeting.
     if (greetReturningPlayer && context.mounted) {
-      await _showWelcomeBack(context, ref, l10n);
+      await _showWelcomeBack(context, ref);
     }
 
     // Window actions and exit diagnostics run after the success toast and never
@@ -225,42 +225,16 @@ String _launchErrorMessage(
   _ => error.toString(),
 };
 
-/// Shows the "welcome back" easter egg. Names a Microsoft account first, then
-/// falls back to the currently selected account.
-Future<void> _showWelcomeBack(
-  BuildContext context,
-  WidgetRef ref,
-  AppLocalizations l10n,
-) async {
+/// Shows the "welcome back" greeting after a game process was created. Names a
+/// Microsoft account first, then falls back to the currently selected account.
+Future<void> _showWelcomeBack(BuildContext context, WidgetRef ref) async {
   final accounts = ref.read(accountsProvider).value ?? const <Account>[];
   final current = ref.read(currentAccountProvider);
   final name = welcomeBackAccountName(accounts, current: current);
 
   await showDialog<void>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(l10n.welcomeBackTitle),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.welcomeBackBody),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            name == null
-                ? l10n.welcomeBackGreetingAnonymous
-                : l10n.welcomeBackGreeting(name),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ],
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(l10n.welcomeBackContinue),
-        ),
-      ],
-    ),
+    builder: (context) => WelcomeBackDialog(accountName: name),
   );
 }
 

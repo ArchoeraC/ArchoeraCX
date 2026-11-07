@@ -3743,7 +3743,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get welcomeBackGreetingAnonymous => 'Welcome back';
 
   @override
-  String get welcomeBackContinue => 'Let\'s play';
+  String get welcomeBackContinue => 'Continue';
 
   @override
   String get statsTitle => 'Statistics';

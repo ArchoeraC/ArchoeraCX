@@ -3525,7 +3525,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get welcomeBackGreetingAnonymous => '欢迎回家';
 
   @override
-  String get welcomeBackContinue => '开始游戏';
+  String get welcomeBackContinue => '继续';
 
   @override
   String get statsTitle => '统计';
