@@ -1949,5 +1949,16 @@
   "accountSwitchEmpty": "还没有账户",
   "accountManage": "管理账户",
   "accountSwitched": "已切换到 {name}",
-  "accountSwitchFailed": "切换账户失败。"
+  "accountSwitchFailed": "切换账户失败。",
+  "onboardingTitle": "开始之前",
+  "onboardingIntro": "ArchoeraCX 是开源的 Minecraft: Java Edition 启动器，与 Mojang、Microsoft 没有关联。",
+  "onboardingEulaTitle": "Minecraft 最终用户许可协议",
+  "onboardingEulaBody": "启动游戏需要同意 Minecraft 最终用户许可协议。继续之前请先阅读官方协议全文。",
+  "onboardingEulaOpen": "打开协议",
+  "onboardingEulaAccept": "我已阅读并同意 Minecraft 最终用户许可协议",
+  "onboardingStorageTitle": "实例位置",
+  "onboardingStorageBody": "实例、Mod 与下载文件会保存在这个文件夹中。之后可在「设置 → 存储」中修改。",
+  "onboardingContinue": "同意并继续",
+  "onboardingQuit": "退出",
+  "onboardingSaveFailed": "无法保存实例位置，请检查文件夹后重试。"
 }

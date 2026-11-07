@@ -3727,4 +3727,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountSwitchFailed => '切换账户失败。';
+
+  @override
+  String get onboardingTitle => '开始之前';
+
+  @override
+  String get onboardingIntro =>
+      'ArchoeraCX 是开源的 Minecraft: Java Edition 启动器，与 Mojang、Microsoft 没有关联。';
+
+  @override
+  String get onboardingEulaTitle => 'Minecraft 最终用户许可协议';
+
+  @override
+  String get onboardingEulaBody =>
+      '启动游戏需要同意 Minecraft 最终用户许可协议。继续之前请先阅读官方协议全文。';
+
+  @override
+  String get onboardingEulaOpen => '打开协议';
+
+  @override
+  String get onboardingEulaAccept => '我已阅读并同意 Minecraft 最终用户许可协议';
+
+  @override
+  String get onboardingStorageTitle => '实例位置';
+
+  @override
+  String get onboardingStorageBody =>
+      '实例、Mod 与下载文件会保存在这个文件夹中。之后可在「设置 → 存储」中修改。';
+
+  @override
+  String get onboardingContinue => '同意并继续';
+
+  @override
+  String get onboardingQuit => '退出';
+
+  @override
+  String get onboardingSaveFailed => '无法保存实例位置，请检查文件夹后重试。';
 }

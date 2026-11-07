@@ -3953,4 +3953,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountSwitchFailed => 'Could not switch account.';
+
+  @override
+  String get onboardingTitle => 'Before you start';
+
+  @override
+  String get onboardingIntro =>
+      'ArchoeraCX is an open-source launcher for Minecraft: Java Edition. It is not affiliated with Mojang or Microsoft.';
+
+  @override
+  String get onboardingEulaTitle => 'Minecraft EULA';
+
+  @override
+  String get onboardingEulaBody =>
+      'Starting the game requires accepting the Minecraft End User License Agreement. Read the official text before you continue.';
+
+  @override
+  String get onboardingEulaOpen => 'Open the EULA';
+
+  @override
+  String get onboardingEulaAccept =>
+      'I have read and accept the Minecraft EULA';
+
+  @override
+  String get onboardingStorageTitle => 'Instance location';
+
+  @override
+  String get onboardingStorageBody =>
+      'Instances, mods and downloaded files are stored in this folder. You can change it later under Settings → Storage.';
+
+  @override
+  String get onboardingContinue => 'Accept and continue';
+
+  @override
+  String get onboardingQuit => 'Quit';
+
+  @override
+  String get onboardingSaveFailed =>
+      'Could not save the instance location. Check the folder and try again.';
 }

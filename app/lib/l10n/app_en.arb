@@ -3231,5 +3231,49 @@
   "accountSwitchFailed": "Could not switch account.",
   "@accountSwitchFailed": {
     "description": "Toast when selecting another account fails."
+  },
+  "onboardingTitle": "Before you start",
+  "@onboardingTitle": {
+    "description": "Headline of the first-run consent page."
+  },
+  "onboardingIntro": "ArchoeraCX is an open-source launcher for Minecraft: Java Edition. It is not affiliated with Mojang or Microsoft.",
+  "@onboardingIntro": {
+    "description": "Short identity line shown on the first-run consent page."
+  },
+  "onboardingEulaTitle": "Minecraft EULA",
+  "@onboardingEulaTitle": {
+    "description": "Section heading for the Minecraft EULA consent step."
+  },
+  "onboardingEulaBody": "Starting the game requires accepting the Minecraft End User License Agreement. Read the official text before you continue.",
+  "@onboardingEulaBody": {
+    "description": "Explains why the first-run flow asks for EULA consent."
+  },
+  "onboardingEulaOpen": "Open the EULA",
+  "@onboardingEulaOpen": {
+    "description": "Opens the official Minecraft EULA in the browser."
+  },
+  "onboardingEulaAccept": "I have read and accept the Minecraft EULA",
+  "@onboardingEulaAccept": {
+    "description": "Checkbox label; the continue button stays disabled until it is ticked."
+  },
+  "onboardingStorageTitle": "Instance location",
+  "@onboardingStorageTitle": {
+    "description": "Section heading for choosing the instances folder at first launch."
+  },
+  "onboardingStorageBody": "Instances, mods and downloaded files are stored in this folder. You can change it later under Settings → Storage.",
+  "@onboardingStorageBody": {
+    "description": "Explains what the instances folder holds and where to change it later."
+  },
+  "onboardingContinue": "Accept and continue",
+  "@onboardingContinue": {
+    "description": "Confirms the EULA and the instance folder, then opens the app."
+  },
+  "onboardingQuit": "Quit",
+  "@onboardingQuit": {
+    "description": "Closes the launcher from the first-run consent page."
+  },
+  "onboardingSaveFailed": "Could not save the instance location. Check the folder and try again.",
+  "@onboardingSaveFailed": {
+    "description": "Shown on the first-run page when the chosen instances folder cannot be saved."
   }
 }

@@ -6750,6 +6750,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not switch account.'**
   String get accountSwitchFailed;
+
+  /// Headline of the first-run consent page.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you start'**
+  String get onboardingTitle;
+
+  /// Short identity line shown on the first-run consent page.
+  ///
+  /// In en, this message translates to:
+  /// **'ArchoeraCX is an open-source launcher for Minecraft: Java Edition. It is not affiliated with Mojang or Microsoft.'**
+  String get onboardingIntro;
+
+  /// Section heading for the Minecraft EULA consent step.
+  ///
+  /// In en, this message translates to:
+  /// **'Minecraft EULA'**
+  String get onboardingEulaTitle;
+
+  /// Explains why the first-run flow asks for EULA consent.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting the game requires accepting the Minecraft End User License Agreement. Read the official text before you continue.'**
+  String get onboardingEulaBody;
+
+  /// Opens the official Minecraft EULA in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the EULA'**
+  String get onboardingEulaOpen;
+
+  /// Checkbox label; the continue button stays disabled until it is ticked.
+  ///
+  /// In en, this message translates to:
+  /// **'I have read and accept the Minecraft EULA'**
+  String get onboardingEulaAccept;
+
+  /// Section heading for choosing the instances folder at first launch.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance location'**
+  String get onboardingStorageTitle;
+
+  /// Explains what the instances folder holds and where to change it later.
+  ///
+  /// In en, this message translates to:
+  /// **'Instances, mods and downloaded files are stored in this folder. You can change it later under Settings → Storage.'**
+  String get onboardingStorageBody;
+
+  /// Confirms the EULA and the instance folder, then opens the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept and continue'**
+  String get onboardingContinue;
+
+  /// Closes the launcher from the first-run consent page.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get onboardingQuit;
+
+  /// Shown on the first-run page when the chosen instances folder cannot be saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the instance location. Check the folder and try again.'**
+  String get onboardingSaveFailed;
 }
 
 class _AppLocalizationsDelegate

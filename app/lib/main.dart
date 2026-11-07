@@ -11,6 +11,7 @@ import 'app/licenses.dart';
 import 'app/router.dart';
 import 'app/single_instance.dart';
 import 'services/core/core_client.dart';
+import 'stores/onboarding.dart';
 import 'stores/preferences.dart';
 import 'stores/providers.dart';
 
@@ -33,9 +34,10 @@ Future<void> main() async {
 
   registerAssetLicenses();
 
-  // The startup page is a shell preference, so it must be read before the
-  // router is built; a missing value keeps the router's own defaults.
-  final startPage = await readStartPagePreference();
+  // The consent gate wins over the startup-page preference: an update that
+  // bumps the consent version must ask again before the shell appears.
+  final firstRun = await needsOnboarding();
+  final startPage = firstRun ? null : await readStartPagePreference();
   runApp(
     ProviderScope(
       overrides: [
@@ -44,7 +46,11 @@ Future<void> main() async {
             ref.onDispose(primary.close);
             return primary;
           }),
-        if (startPage != null)
+        if (firstRun)
+          routerProvider.overrideWithValue(
+            buildAppRouter(initialLocation: '/welcome'),
+          )
+        else if (startPage != null)
           routerProvider.overrideWithValue(
             buildAppRouter(initialLocation: startPage),
           ),

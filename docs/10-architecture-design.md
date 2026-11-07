@@ -1651,6 +1651,7 @@ void _drain() {
 | 诊断 | 崩溃报告/日志/模块信息 | 复制/导出/上传（opt-in） |
 
 - 单窗口 + 内嵌面板；日志窗口是页面/抽屉，不新建窗口。
+- 首次启动走独立路由 `/welcome`：显示 Minecraft EULA 摘要与官方外链，勾选同意后才能继续；同一页确认实例根目录（默认 `<dataRoot>/instances`，可改为任意绝对路径）。确认后把 `ui.eulaAcceptedVersion`、`ui.onboardingComplete` 写入 `shared_preferences`，实例根目录经 `settings.set` 交给 C# 持久化；同意版本号变化时会再次要求同意。
 - 路由：`go_router`；深链只接受白名单动作。
 
 ### 10.6 主题与设计令牌

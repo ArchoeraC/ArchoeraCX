@@ -9,6 +9,7 @@ import '../pages/download_page.dart';
 import '../pages/instances_page.dart';
 import '../pages/java_install_page.dart';
 import '../pages/java_page.dart';
+import '../pages/onboarding_page.dart';
 import '../pages/platform_pack_page.dart';
 import '../pages/resource_detail_page.dart';
 import '../pages/settings_page.dart';
@@ -42,6 +43,13 @@ GoRouter buildAppRouter({String? initialLocation}) {
     navigatorKey: appNavigatorKey,
     initialLocation: location,
     routes: [
+      // First-run gate. It lives outside the shell so no page provider or
+      // native task runs before consent and the instance folder are decided.
+      GoRoute(
+        path: '/welcome',
+        name: 'welcome',
+        builder: (context, state) => const OnboardingPage(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
