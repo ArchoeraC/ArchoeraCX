@@ -1327,7 +1327,7 @@ JavaLocator
 
 - `settings.json`：应用设置（主题、语言、下载限速、代理、Java 路径、日志级别）。
 - `settings` 表：内部/可查询设置；与 `settings.json` 的权威关系：用户可编辑项以 `settings.json` 为准，运行态以 DB 为准。
-- 凭据：当前使用 `archoera-vault` 的 encrypted-file 模式（用户目录下 `secret.key`，权限 0600）；OS 凭据库（DPAPI/Keychain/libsecret）后端尚未接入。
+- 凭据：`archoera-vault` 优先使用 `crypto` 模式（主密钥存 OS 凭据库：DPAPI / Keychain / Secret Service）；桌面钥匙串不可用时回退 `file` 模式（用户目录下 `secret.key`，权限 0600）。
 - CurseForge：API 访问配置前不可用；在线/zip 请求在发起 HTTP 前返回 `PROVIDER_UNAVAILABLE`。实现必须经 API-key 凭据门控。
 
 ### 8.16 AOT 约束清单
@@ -1339,7 +1339,7 @@ JavaLocator
 | 无托管调试器 | 业务纯类库 + DevHost + 单测 + 日志 |
 | 体积 | 裁剪、`InvariantGlobalization` 评估（注意中文排序/日期） |
 | 启动 | init 预热 JSON/HTTP/SQLite |
-| SQLite native | `SQLitePCLRaw.lib.e_sqlite3` 随包；按绝对路径加载，不依赖宿主 `libsqlite3`；Linux 用 `RTLD_DEEPBIND` 避免与 GTK 已加载的系统副本串符号；AOT 链接与目标 RID 实测 |
+| SQLite native | `SourceGear.sqlite3` 随包；按绝对路径加载，不依赖宿主 `libsqlite3`；Linux 用 `RTLD_DEEPBIND` 避免与 GTK 已加载的系统副本串符号；AOT 链接与目标 RID 实测 |
 | 异常 | 边界 catch；禁止异常跨 ABI |
 
 ### 8.17 领域错误码
@@ -2750,7 +2750,7 @@ public interface IDownloadProvider {
 ### 14.3 密钥与凭据
 
 - 微软 refresh token、第三方认证 token：`archoera-vault` 凭据保险库；DB/元数据只存引用。
-- 保险库当前使用 encrypted-file 模式（用户目录下 `secret.key`，权限 0600），不写明文；OS 凭据库后端尚未接入。
+- 保险库优先使用 `crypto` 模式（主密钥存 OS 凭据库：DPAPI / Keychain / Secret Service），桌面钥匙串不可用时回退 encrypted-file 模式（用户目录下 `secret.key`，权限 0600），不写明文。
 - 旧 `accounts.credentials.json` 首次访问时迁移到保险库并删除；不把密钥写进 `settings.json` 或日志。
 - 日志脱敏顺序：Bearer/Authorization → token 字段 → 邮箱 → UUID → 路径 → IP。
 - 崩溃转储默认本地；上传前提示可能含内存内容；不自动上传。

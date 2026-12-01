@@ -1,4 +1,4 @@
-// ArchoeraMusic
+// ArchoeraCX
 // Copyright (C) 2026 Archoera && BetaStudio2
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -57,8 +57,8 @@ pub struct LockedBuffer {
 impl LockedBuffer {
     /// 分配并清零 [size] 字节，随后尝试锁定。
     pub fn new(size: usize) -> Self {
-        let layout = Layout::from_size_align(round_up_to_page(size), page_size())
-            .expect("页对齐布局合法");
+        let layout =
+            Layout::from_size_align(round_up_to_page(size), page_size()).expect("页对齐布局合法");
         // SAFETY: layout 由合法 size/align 构造；失败即 abort（与 Vec 分配失败一致）。
         let raw = unsafe { alloc_zeroed(layout) };
         let ptr = NonNull::new(raw).unwrap_or_else(|| handle_alloc_error(layout));

@@ -15,22 +15,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.12" />
-    <PackageReference Include="SQLitePCLRaw.provider.e_sqlite3" Version="2.1.12" />
+    <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="11.0.0" />
+    <PackageReference Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.5" />
     <!-- Portable SQLite payload: the native library is shipped with the app
          on every platform and loaded by absolute path (SqliteNativeLibrary),
-         so the bundle never depends on the host's libsqlite3. -->
-    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.12" />
+         so the bundle never depends on the host's libsqlite3. SourceGear is
+         the upstream-maintained native package that replaced the legacy
+         SQLitePCLRaw.lib.e_sqlite3 package ID in the 3.x line. -->
+    <PackageReference Include="SourceGear.sqlite3" Version="3.53.4" />
     <!-- Forge/NeoForge binarypatcher stores its .binpatch set as a raw LZMA
-         stream. This is the LZMA SDK decoder only (MIT, no dependencies,
-         pure managed); it is not used for archive extraction. -->
-    <PackageReference Include="Faithlife.Lzma" Version="19.0.0" />
-    <!-- The installer's jarsplitter/binarypatcher jars must be byte-identical
-         (Forge's profile carries MC_SLIM_SHA/MC_EXTRA_SHA). .NET's
-         DeflateStream uses zlib-ng and does not match zlib level 6;
-         Zlib.Portable is a direct zlib port under the zlib license and has no
-         dependencies (DotNetZip would pull in a vulnerable System.Drawing). -->
-    <PackageReference Include="Zlib.Portable" Version="1.11.0" NoWarn="NU1701" />
+         stream, and the installer's jarsplitter/binarypatcher jars need a
+         managed zlib Level-6 fallback. One actively maintained, pure-managed
+         library (MIT) covers both; the LZMA SDK package previously used here
+         is archived, and Zlib.Portable has not shipped since 2015. -->
+    <PackageReference Include="SharpCompress" Version="1.0.0" />
   </ItemGroup>
 
   <ItemGroup>

@@ -34,7 +34,7 @@ runs:
     - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
       with:
         channel: stable
-        flutter-version: '3.47.7'
+        flutter-version: '3.50.1'
         cache: true
 
     - name: Validate Microsoft client id
@@ -84,7 +84,7 @@ runs:
     - name: C# tests
       shell: pwsh
       working-directory: app
-      run: dotnet test core/modules/business/Archoera.Tests/Archoera.Tests.csproj -c Release --nologo
+      run: dotnet test --project core/modules/business/Archoera.Tests/Archoera.Tests.csproj -c Release
 
     - name: C# DevHost diagnostics
       shell: pwsh

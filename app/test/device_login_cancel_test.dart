@@ -4,7 +4,7 @@ import 'package:archoera_cx/l10n/generated/app_localizations.dart';
 import 'package:archoera_cx/pages/accounts_page.dart';
 import 'package:archoera_cx/services/core/core_client.dart';
 import 'package:archoera_cx/theme/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

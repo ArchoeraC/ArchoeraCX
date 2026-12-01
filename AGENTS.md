@@ -52,7 +52,7 @@
 cd app
 ./tool/build-core.sh && ./tool/build-cs.sh && ./tool/build-dl.sh && ./tool/build-vault.sh
 ./build/native/abi_smoke && ./build/native/async_smoke && ./build/native/module_smoke && ./build/native/single_instance_smoke
-dotnet test core/modules/business/Archoera.Tests/Archoera.Tests.csproj -c Release
+dotnet test --project core/modules/business/Archoera.Tests/Archoera.Tests.csproj -c Release
 dotnet run --project core/modules/business/Archoera.DevHost -c Release -- --check
 dotnet run --project core/modules/business/Archoera.DevHost -c Release -- --self-test-loader
 cargo test --manifest-path core/modules/downloader/Cargo.toml

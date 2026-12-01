@@ -1,7 +1,7 @@
 import 'package:archoera_cx/models/game_instance.dart';
 import 'package:archoera_cx/theme/app_theme.dart';
 import 'package:archoera_cx/widgets/common/loader_mark.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

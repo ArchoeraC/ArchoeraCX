@@ -1,4 +1,4 @@
-// ArchoeraMusic
+// ArchoeraCX
 // Copyright (C) 2026 Archoera && BetaStudio2
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -122,9 +122,7 @@ fn prepare_tmp(tmp: &Path) -> Result<()> {
     match fs::symlink_metadata(tmp) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(e) => Err(VaultError::from(e)),
-        Ok(md) if md.file_type().is_file() => {
-            fs::remove_file(tmp).map_err(VaultError::from)
-        }
+        Ok(md) if md.file_type().is_file() => fs::remove_file(tmp).map_err(VaultError::from),
         Ok(_) => Err(VaultError::invalid_operation(format!(
             "拒绝写入：临时文件路径已存在且非普通文件（符号链接 / FIFO / 设备 / 目录）：{}",
             tmp.display()
@@ -324,14 +322,12 @@ fn lock_exclusive(f: &std::fs::File) -> Result<()> {
         LockFileEx(
             HANDLE(f.as_raw_handle() as *mut core::ffi::c_void),
             LOCKFILE_EXCLUSIVE_LOCK,
-            0,
+            Some(0),
             1,
             0,
             &mut ov,
         )
-        .map_err(|e| {
-            VaultError::invalid_operation(format!("加锁失败（Win32={}）", e.code().0))
-        })?;
+        .map_err(|e| VaultError::invalid_operation(format!("加锁失败（Win32={}）", e.code().0)))?;
     }
     Ok(())
 }

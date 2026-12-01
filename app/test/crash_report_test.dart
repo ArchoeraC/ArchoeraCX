@@ -3,7 +3,7 @@ import 'package:archoera_cx/services/core/diagnostics/crash_analysis.dart';
 import 'package:archoera_cx/theme/app_theme.dart';
 import 'package:archoera_cx/widgets/common/toast.dart';
 import 'package:archoera_cx/widgets/instances/crash_report_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -107,7 +107,10 @@ Future<void> _pumpDialog(WidgetTester tester, CrashAnalysis analysis) async {
     MaterialApp(
       theme: AppTheme.light,
       locale: const Locale('zh'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       home: ToastOverlay(
         child: Builder(

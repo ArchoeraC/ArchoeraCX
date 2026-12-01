@@ -5,7 +5,7 @@
 /// stops the two surfaces from drifting apart.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/generated/app_localizations.dart';
 import '../../l10n/l10n_labels.dart';

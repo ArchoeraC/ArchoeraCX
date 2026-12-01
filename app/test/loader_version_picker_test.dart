@@ -2,7 +2,7 @@ import 'package:archoera_cx/l10n/generated/app_localizations.dart';
 import 'package:archoera_cx/services/core/loaders/loader_versions.dart';
 import 'package:archoera_cx/theme/app_theme.dart';
 import 'package:archoera_cx/widgets/instances/loader_version_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

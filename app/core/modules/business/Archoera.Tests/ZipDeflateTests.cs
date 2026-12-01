@@ -28,6 +28,29 @@ public sealed class ZipDeflateTests
         Assert.Equal(new byte[] { 0x03, 0x00 }, ZipDeflate.CompressManaged([]));
     }
 
+    [Fact]
+    public void Managed_fallback_matches_zlib_level_6_for_text()
+    {
+        // Raw deflate body of zlib.compress(b"hello world", 6) (header/trailer
+        // stripped): the jarsplitter fallback must not add a zlib wrapper.
+        Assert.Equal(
+            Convert.FromHexString("CB48CDC9C95728CF2FCA490100"),
+            ZipDeflate.CompressManaged(Encoding.UTF8.GetBytes("hello world")));
+    }
+
+    [Fact]
+    public void Managed_fallback_matches_native_zlib_for_compressible_input()
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        var data = Encoding.UTF8.GetBytes(string.Concat(
+            Enumerable.Repeat("ArchoeraCX zlib level 6 一致性 ", 400)));
+        Assert.Equal(ZipDeflate.Compress(data), ZipDeflate.CompressManaged(data));
+    }
+
     [Theory]
     [InlineData("ARCHOERACX_SPLIT_SLIM_1201")]
     [InlineData("ARCHOERACX_SPLIT_SLIM_1211")]

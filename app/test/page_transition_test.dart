@@ -6,7 +6,7 @@ import 'package:archoera_cx/app/shell.dart';
 import 'package:archoera_cx/pages/dashboard_page.dart';
 import 'package:archoera_cx/pages/instances_page.dart';
 import 'package:archoera_cx/stores/providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -1,7 +1,7 @@
 import 'package:archoera_cx/l10n/generated/app_localizations.dart';
 import 'package:archoera_cx/services/core/launch/launch_progress.dart';
 import 'package:archoera_cx/widgets/launch/launch_progress_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

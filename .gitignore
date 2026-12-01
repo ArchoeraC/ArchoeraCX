@@ -83,6 +83,9 @@ app/devtools_options.yaml
 # repository secrets; the file stays on this machine only.
 client_id.key
 *.key
+# 例外：vault 格式「黄金夹具」中的公开测试密钥（非真实凭据，
+# 见 app/core/vault-rs/testdata/README.md）——需入库冻结以锚定字节兼容性。
+!app/core/vault-rs/testdata/**/*.key
 *.log
 accounts.json
 accounts.credentials.json

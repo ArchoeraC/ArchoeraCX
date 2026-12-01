@@ -171,14 +171,14 @@ jlink --add-modules java.base,jdk.crypto.ec \
 
 实现要点：
 
-- `.lzma` 是 LZMA-alone 流（13 字节头 + EOS 结尾），用 `Faithlife.Lzma`（MIT、无依赖、纯托管）解码。
+- `.lzma` 是 LZMA-alone 流（13 字节头 + EOS 结尾），用 `SharpCompress`（MIT、纯托管、持续维护）的 LZMA 解码器读取。
 - `.binpatch` 为大端：`version=1`、modified UTF-8 的 obf/srg 名、`exists`、可选 Adler-32、GDIFF 长度与载荷。
   `dataLen == 0` 表示删除条目；`exists=false` 表示从空源创建。
 - GDIFF 只使用 ADD 与 COPY（COPY 偏移为绝对值），没有 RUN。
 - ZIP 写出必须手写：version 20、flags `0x0808`、固定 1989-11-26、局部头 crc/size 置零、
   `PK\x07\x08` 数据描述符、deflate level 6。`JarWriter` 复刻了这套布局。
 - 压缩必须与 zlib level 6 完全一致：Linux 走系统 `libz.so.1` P/Invoke（1.3.x）；
-  其他平台回退 `Zlib.Portable`（zlib 许可、无依赖），产物语义正确但**不保证逐字节一致**。
+  其他平台回退 `SharpCompress` 的托管 raw-deflate（MIT、纯托管），产物语义正确但**不保证逐字节一致**。
   已确认 .NET 自带 `DeflateStream`（zlib-ng）与托管 zlib 1.2.x 移植都不匹配官方输出。
 - `binarypatcher` 1.1.1（Forge 1.20.1）用 Java `HashMap` 顺序追加新建条目；1.2.0
   （Forge 1.21.1 / 1.21.8）与 2.1.2（NeoForge 21.1）改为按名字排序。该顺序会改变整文件哈希，
@@ -360,7 +360,7 @@ field → method）。方法名/描述符也按方法顺序逐个插入，代码
   和 `DOWNLOAD_MOJMAPS` 四种判定；`loader_install_dialog_test` 断言无 Java 时弹窗保持
   打开并显示“需要 Java 才能安装”。
 - 逐字节 ZIP 输出依赖 zlib level 6：Linux 用系统 `libz.so.1` 可完全匹配；
-  其他平台的 `Zlib.Portable` 回退只保证语义正确，整文件哈希可能不同。
+  其他平台的 `SharpCompress` 托管回退只保证语义正确，整文件哈希可能不同。
 - 原生 ART 输出暂不生成 `fernflower_abstract_parameter_names.txt`（反编译提示，不参与启动）。
 - Forge 1.21.8 等更新版本未测；processor 组合可能变化。
 - OptiFine 的 `Patcher` 是另一条 JVM 链，不在本方案覆盖范围。

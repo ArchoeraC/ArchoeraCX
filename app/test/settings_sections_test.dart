@@ -2,7 +2,7 @@ import 'package:archoera_cx/app/app.dart';
 import 'package:archoera_cx/app/shell.dart';
 import 'package:archoera_cx/render/dissolve_mask.dart';
 import 'package:archoera_cx/stores/providers.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';

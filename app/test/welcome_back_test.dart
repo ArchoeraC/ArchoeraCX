@@ -4,7 +4,7 @@ import 'package:archoera_cx/models/game_instance.dart';
 import 'package:archoera_cx/services/core/launch/welcome_back.dart';
 import 'package:archoera_cx/theme/app_theme.dart';
 import 'package:archoera_cx/widgets/launch/welcome_back_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 GameInstance _instance(String id, DateTime? lastPlayed) => GameInstance(

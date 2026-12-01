@@ -1,6 +1,6 @@
 import 'package:archoera_cx/theme/app_theme.dart';
 import 'package:archoera_cx/widgets/common/app_progress_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> pumpBar(WidgetTester tester, Widget bar) async {

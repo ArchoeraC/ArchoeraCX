@@ -1,4 +1,4 @@
-// ArchoeraMusic
+// ArchoeraCX
 // Copyright (C) 2026 Archoera && BetaStudio2
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -16,14 +16,14 @@ mod format;
 mod guard;
 mod lockout;
 mod memguard;
-mod safefile;
 mod recovery;
+mod safefile;
 // Linux/BSD 专用：Secret Service（libsecret）D-Bus 客户端。Windows/macOS 走 DPAPI/Keychain。
 #[cfg(all(unix, not(target_os = "macos")))]
 mod secret_service;
+mod serve;
 mod service;
 mod share;
-mod serve;
 
 use std::io::Write;
 
@@ -116,10 +116,12 @@ fn run(args: &[String]) -> Result<i32> {
             require_args(args, 2)?;
             let use_stdin = args.get(2).map(|s| s == "--key-stdin").unwrap_or(false);
             let injected = if use_stdin {
-                let line = Zeroizing::new(read_stdin_line("未读取到主密钥（stdin 第一行，hex64）")?);
-                let bytes = Zeroizing::new(hex_decode(line.trim()).ok_or_else(|| {
-                    VaultError::argument("主密钥非合法 hex 字符串".to_string())
-                })?);
+                let line =
+                    Zeroizing::new(read_stdin_line("未读取到主密钥（stdin 第一行，hex64）")?);
+                let bytes =
+                    Zeroizing::new(hex_decode(line.trim()).ok_or_else(|| {
+                        VaultError::argument("主密钥非合法 hex 字符串".to_string())
+                    })?);
                 if bytes.len() != format::KEY_SIZE {
                     return Err(VaultError::argument(format!(
                         "主密钥须为 {} 个 hex 字符",
@@ -180,7 +182,9 @@ fn run(args: &[String]) -> Result<i32> {
             } else {
                 let kdf = svc.current_kdf()?;
                 let kdf_json = match kdf {
-                    Some(k) => format!(",\"kdf\":{{\"m\":{},\"t\":{},\"p\":{}}}", k.m_kib, k.t, k.p),
+                    Some(k) => {
+                        format!(",\"kdf\":{{\"m\":{},\"t\":{},\"p\":{}}}", k.m_kib, k.t, k.p)
+                    }
                     None => String::new(),
                 };
                 println!(
@@ -263,10 +267,7 @@ fn selftest_seccomp(args: &[String]) -> Result<i32> {
         );
         return Ok(if killed == total { EXIT_OK } else { EXIT_ERR });
     }
-    let domain = args
-        .get(1)
-        .and_then(|s| s.parse::<i32>().ok())
-        .unwrap_or(2);
+    let domain = args.get(1).and_then(|s| s.parse::<i32>().ok()).unwrap_or(2);
     let fd = unsafe { guard::probe_socket(domain) };
     println!("ok socket(domain={domain}) 放行（fd={fd}）");
     Ok(EXIT_OK)
@@ -318,11 +319,7 @@ fn parse_kdf_flags(args: &[String], start: usize) -> Result<crypto::KdfParams> {
         t.unwrap_or(d.t as i64),
         p.unwrap_or(d.p as i64),
     )?;
-    Ok(crypto::KdfParams {
-        m_kib: m,
-        t,
-        p,
-    })
+    Ok(crypto::KdfParams { m_kib: m, t, p })
 }
 
 fn parse_int_arg(args: &[String], index: usize, flag: &str) -> Result<i64> {

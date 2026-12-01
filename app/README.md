@@ -42,9 +42,10 @@ ArchoeraCX 的 Flutter 桌面外壳 + 原生切片。当前包含 UI 基础设�
 
 ## 技术栈
 
-- Flutter 3.47.7 / Dart 3.13.5
+- Flutter 3.50.1 / Dart 3.14.0
 - `flutter_riverpod`：状态管理/依赖注入
 - `go_router`：路由
+- `material_ui`：Material 组件（Flutter 3.50 起的官方库，替代已弃用的 `package:flutter/material.dart`）
 - `flutter_localizations` + ARB：i18n
 - Material 3：主题令牌从 `lib/theme/app_theme.dart` 开始
 

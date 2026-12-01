@@ -17,15 +17,15 @@ vault_testing = []
 
 [dependencies]
 # 纯 Rust 加密栈（无 OpenSSL），保证 crt-static / musl 静态链接成立。
-argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
-aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc"] }
-hkdf = "0.12"
-sha2 = "0.10"
-hmac = "0.12"
+argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
+aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
+hkdf = "0.13"
+sha2 = "0.11"
+hmac = "0.13"
 subtle = "2"
 zeroize = "1"
-getrandom = "0.2"
-base64 = "0.22"
+getrandom = "0.4"
+base64 = "0.23"
 libc = "0.2"
 
 # ── 平台专属依赖（仅对应目标编译；Linux 依赖集保持不变，纯 Rust / 无 OpenSSL）──
@@ -34,7 +34,7 @@ libc = "0.2"
 #  SetProcessMitigationPolicy / GetExitCodeProcess）+ 内存锁
 # （VirtualLock/VirtualUnlock + SetProcessWorkingSetSize；见 src/memguard.rs）。
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = [
+windows = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
@@ -47,7 +47,11 @@ windows = { version = "0.58", features = [
 
 # macOS：Keychain（kSecClassGenericPassword，经 security-framework 的通用密码封装）。
 [target.'cfg(target_os = "macos")'.dependencies]
-security-framework = "3"
+security-framework = "3.7"
+
+# Windows 版本资源（VERSIONINFO + 图标）。build.rs 在非 Windows 目标直接跳过。
+[build-dependencies]
+winresource = "0.1.34"
 
 [profile.release]
 opt-level = 3

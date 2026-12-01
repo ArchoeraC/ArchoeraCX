@@ -4,7 +4,7 @@ import 'package:archoera_cx/stores/tasks.dart';
 import 'package:archoera_cx/theme/app_theme.dart';
 import 'package:archoera_cx/widgets/common/app_progress_bar.dart';
 import 'package:archoera_cx/widgets/download/download_queue_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 

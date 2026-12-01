@@ -1,4 +1,4 @@
-// ArchoeraMusic
+// ArchoeraCX
 // Copyright (C) 2026 Archoera && BetaStudio2
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -12,7 +12,6 @@ use subtle::ConstantTimeEq;
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::crypto::{self, KdfParams};
-use crate::memguard::LockedBuffer;
 use crate::device;
 use crate::errors::{Result, VaultError};
 use crate::format::{
@@ -20,6 +19,7 @@ use crate::format::{
     VaultMode, ALG_AES256GCM, KEY_SIZE,
 };
 use crate::lockout::VaultLockout;
+use crate::memguard::LockedBuffer;
 use crate::recovery;
 use crate::safefile::DataDirLock;
 use crate::share::{self, NullSecretStore, SecretStore};
@@ -131,7 +131,9 @@ impl VaultService {
     /// LEGACY crypto 单因子：K 整体入后端，vault 文件仅记后端指纹。
     pub fn init_crypto(&self, master: Option<Vec<u8>>) -> Result<()> {
         if self.initialized() {
-            return Err(VaultError::invalid_operation("vault 已初始化，请先 destroy"));
+            return Err(VaultError::invalid_operation(
+                "vault 已初始化，请先 destroy",
+            ));
         }
         // 跨进程写锁：初始化亦是「读-改-写」，与并发会话互斥（见 DataDirLock）。
         let _lock = DataDirLock::acquire(&self.data_dir)?;
@@ -174,7 +176,9 @@ impl VaultService {
     /// 'S' slots（F1 = 仅口令槽）。
     pub fn init_slots(&self, password: &[u8], kdf: Option<KdfParams>) -> Result<()> {
         if self.initialized() {
-            return Err(VaultError::invalid_operation("vault 已初始化，请先 destroy"));
+            return Err(VaultError::invalid_operation(
+                "vault 已初始化，请先 destroy",
+            ));
         }
         let _lock = DataDirLock::acquire(&self.data_dir)?;
         self.lockout.clear(self.store());
@@ -215,7 +219,9 @@ impl VaultService {
     /// 'S' slots（F2 m2a = 口令+设备 + 恢复槽）；返回恢复码展示串。
     pub fn init_m2a(&self, password: &[u8], kdf: Option<KdfParams>) -> Result<String> {
         if self.initialized() {
-            return Err(VaultError::invalid_operation("vault 已初始化，请先 destroy"));
+            return Err(VaultError::invalid_operation(
+                "vault 已初始化，请先 destroy",
+            ));
         }
         let _lock = DataDirLock::acquire(&self.data_dir)?;
         self.lockout.clear(self.store());
@@ -231,9 +237,8 @@ impl VaultService {
 
         let build = || -> Result<VaultFile> {
             let pd_ad = build_slot_ad(&vault_id, SlotKind::PasswordDevice);
-            let base_kek = LockedBuffer::take(crypto::argon2id(
-                password, &salt, &pd_ad, kdf, KEY_SIZE,
-            )?);
+            let base_kek =
+                LockedBuffer::take(crypto::argon2id(password, &salt, &pd_ad, kdf, KEY_SIZE)?);
             let mut ikm = Zeroizing::new(base_kek.as_slice().to_vec());
             ikm.extend_from_slice(&device_secret);
             let pd_kek = LockedBuffer::take(crypto::hkdf_sha256(
@@ -299,7 +304,9 @@ impl VaultService {
     /// 'S' slots（F2 m2b = 仅设备槽）。
     pub fn init_m2b(&self) -> Result<()> {
         if self.initialized() {
-            return Err(VaultError::invalid_operation("vault 已初始化，请先 destroy"));
+            return Err(VaultError::invalid_operation(
+                "vault 已初始化，请先 destroy",
+            ));
         }
         let _lock = DataDirLock::acquire(&self.data_dir)?;
         self.lockout.clear(self.store());
@@ -316,7 +323,8 @@ impl VaultService {
             KEY_SIZE,
         ));
         let build = || -> Result<VaultFile> {
-            let slot = format::wrap_slot(SlotKind::Device, None, salt, kek.as_slice(), &master, &ad)?;
+            let slot =
+                format::wrap_slot(SlotKind::Device, None, salt, kek.as_slice(), &master, &ad)?;
             Ok(VaultFile {
                 mode: VaultMode::Slots,
                 backend: None,
@@ -413,9 +421,8 @@ impl VaultService {
             ));
         }
 
-        let new_base = LockedBuffer::take(crypto::argon2id(
-            password, &new_salt, &ad, kdf, KEY_SIZE,
-        )?);
+        let new_base =
+            LockedBuffer::take(crypto::argon2id(password, &new_salt, &ad, kdf, KEY_SIZE)?);
         let new_kek = match &device_secret {
             Some(ds) => {
                 let mut ikm = Zeroizing::new(new_base.as_slice().to_vec());
@@ -546,7 +553,9 @@ impl VaultService {
                     ));
                     Ok((slot, kek))
                 } else if let Some(l) = label {
-                    Err(VaultError::invalid_operation(format!("m2a：未知槽位标签 [{l}]")))
+                    Err(VaultError::invalid_operation(format!(
+                        "m2a：未知槽位标签 [{l}]"
+                    )))
                 } else {
                     let secret = secret.ok_or_else(|| {
                         VaultError::invalid_operation("m2a：解锁需要口令（握手第 4 字段）")
@@ -562,7 +571,11 @@ impl VaultService {
                     let device_secret = Zeroizing::new(device::load(&self.data_dir)?);
                     let ad = build_slot_ad(vault_id, pd_slot.kind);
                     let base = LockedBuffer::take(crypto::argon2id(
-                        secret, &pd_slot.salt, &ad, pd_slot.kdf, KEY_SIZE,
+                        secret,
+                        &pd_slot.salt,
+                        &ad,
+                        pd_slot.kdf,
+                        KEY_SIZE,
                     )?);
                     let mut ikm = Zeroizing::new(base.as_slice().to_vec());
                     ikm.extend_from_slice(&device_secret);

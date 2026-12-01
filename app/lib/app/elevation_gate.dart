@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../services/core/system/process_elevation.dart';
@@ -57,7 +57,10 @@ class _ElevationGateApp extends StatelessWidget {
       darkTheme: AppTheme.darkWith(),
       themeMode: ThemeMode.dark,
       locale: locale,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       home: ElevationGatePage(elevation: elevation, onDecision: onDecision),
@@ -94,14 +97,16 @@ class _ElevationGateApp extends StatelessWidget {
 );
 
 /// Headline and confirm label for one gate launch.
-class _ElevationGateCopy {
+class _ElevationGateCopy
+{
   const _ElevationGateCopy({required this.title, required this.confirm});
 
   final String title;
   final String confirm;
 
   /// Picks one headline and one confirm label for this launch.
-  static _ElevationGateCopy pick(AppLocalizations l10n, Random random) {
+  static _ElevationGateCopy pick(AppLocalizations l10n, Random random)
+  {
     final variants = elevationGateVariants(l10n);
     return _ElevationGateCopy(
       title: variants.headlines[random.nextInt(variants.headlines.length)],
@@ -112,7 +117,8 @@ class _ElevationGateCopy {
 
 /// The refusal surface itself, kept separate so tests can drive the two
 /// decisions without owning the root widget.
-class ElevationGatePage extends StatefulWidget {
+class ElevationGatePage extends StatefulWidget
+{
   const ElevationGatePage({
     super.key,
     required this.elevation,
@@ -131,11 +137,13 @@ class ElevationGatePage extends StatefulWidget {
   State<ElevationGatePage> createState() => _ElevationGatePageState();
 }
 
-class _ElevationGatePageState extends State<ElevationGatePage> {
+class _ElevationGatePageState extends State<ElevationGatePage>
+{
   _ElevationGateCopy? _copy;
 
   @override
-  void didChangeDependencies() {
+  void didChangeDependencies()
+  {
     super.didChangeDependencies();
     // Localized strings arrive through an inherited widget, so the copy can
     // only be picked once dependencies exist. Picking exactly once keeps a
@@ -147,7 +155,8 @@ class _ElevationGatePageState extends State<ElevationGatePage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final tokens = context.tokens;
     final l10n = AppLocalizations.of(context);
     final copy = _copy!;

@@ -7,7 +7,7 @@ import 'package:archoera_cx/theme/app_theme.dart';
 import 'package:archoera_cx/widgets/common/toast.dart';
 import 'package:archoera_cx/widgets/instances/instance_command_overrides.dart';
 import 'package:archoera_cx/widgets/instances/instance_settings_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';

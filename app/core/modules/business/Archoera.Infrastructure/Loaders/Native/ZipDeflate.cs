@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
-using Ionic.Zlib;
+using SharpCompress.Compressors;
+using SharpCompress.Compressors.Deflate;
 
 namespace Archoera.Infrastructure.Loaders.Native;
 
@@ -12,8 +13,9 @@ namespace Archoera.Infrastructure.Loaders.Native;
 /// </summary>
 /// <remarks>
 /// On Linux the system zlib (1.3.x) is used through P/Invoke, which reproduces
-/// the installer bytes. Other platforms fall back to the managed port: the jars
-/// remain valid but are not byte-identical to the official installer output.
+/// the installer bytes. Other platforms fall back to SharpCompress's managed
+/// zlib implementation: the jars remain valid but are not guaranteed to be
+/// byte-identical to the official installer output.
 /// </remarks>
 internal static class ZipDeflate
 {
@@ -137,11 +139,9 @@ internal static class ZipDeflate
         using (var deflater = new DeflateStream(
                    output,
                    CompressionMode.Compress,
-                   CompressionLevel.Level6,
-                   leaveOpen: true))
+                   CompressionLevel.Level6))
         {
-            var bytes = data.ToArray();
-            deflater.Write(bytes, 0, bytes.Length);
+            deflater.Write(data);
         }
 
         return output.ToArray();

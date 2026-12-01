@@ -5,7 +5,7 @@ import 'package:archoera_cx/stores/instances.dart';
 import 'package:archoera_cx/stores/preferences.dart';
 import 'package:archoera_cx/stores/providers.dart';
 import 'package:archoera_cx/widgets/common/app_dropdown.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';

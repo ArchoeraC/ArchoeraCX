@@ -15,7 +15,8 @@ const _assetLicenses = <(String, String)>[
 ];
 
 /// Call once during startup, before the first `showLicensePage`.
-void registerAssetLicenses() {
+void registerAssetLicenses()
+{
   LicenseRegistry.addLicense(() async* {
     for (final (title, asset) in _assetLicenses) {
       final text = await rootBundle.loadString(asset);

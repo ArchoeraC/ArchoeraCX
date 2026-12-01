@@ -1,7 +1,7 @@
 import 'dart:io' show File, Platform;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Full-window wallpaper layer for the image appearance style.
 ///

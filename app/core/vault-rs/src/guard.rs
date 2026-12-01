@@ -1,4 +1,4 @@
-// ArchoeraMusic
+// ArchoeraCX
 // Copyright (C) 2026 Archoera && BetaStudio2
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -88,7 +88,13 @@ pub fn harden_process() -> Result<()> {
     #[cfg(target_os = "linux")]
     {
         unsafe {
-            libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGTERM as libc::c_ulong, 0, 0, 0);
+            libc::prctl(
+                libc::PR_SET_PDEATHSIG,
+                libc::SIGTERM as libc::c_ulong,
+                0,
+                0,
+                0,
+            );
         }
         set_core_rlimit(0);
         unsafe {
@@ -178,17 +184,6 @@ fn verify_parent_identity(ppid: i32) -> Result<()> {
             return Ok(());
         }
     };
-    let dir_name = vault_dir
-        .file_name()
-        .map(|s| s.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
-    if dir_name != "native" {
-        eprintln!(
-            "[vault] 血缘校验：dev/测试布局（{}），跳过父进程路径绑定",
-            vault_dir.display()
-        );
-        return Ok(());
-    }
     let expected_dir = match vault_dir.parent() {
         Some(d) => d.to_path_buf(),
         None => {
@@ -199,21 +194,24 @@ fn verify_parent_identity(ppid: i32) -> Result<()> {
             return Ok(());
         }
     };
-    // 预期主程序候选（按打包布局）：
-    //   - 通用：<parent-of-native>/archoera_music[.exe]（Linux/Windows，及 macOS
-    //     `Contents/MacOS/native` 布局）；
-    //   - macOS `.app`：本可执行文件位于 `Contents/native`（Xcode 与 CI 统一下载
-    //     目录），预期主程序在 `Contents/MacOS/archoera_music`。
+    // 预期主程序候选（覆盖各打包布局；找不到即视为 dev/测试布局并放行）：
+    //   - Linux bundle：`<root>/lib/archoera-vault` → `<root>/archoera_cx`；
+    //   - Windows bundle：`Release/archoera-vault.exe` 与主程序同目录；
+    //   - macOS `.app`：`Contents/Frameworks/archoera-vault` →
+    //     `Contents/MacOS/archoera_cx`；
+    //   - dev/测试：`build/native/archoera-vault`，上层通常没有主程序 → 跳过。
+    // 不再用「目录名必须叫 native」作前置条件：CX 的发布布局是 lib/Frameworks/
+    // Release，旧条件会让打包产物直接绕过绑定，只在 dev 布局生效。
     let main_name = if cfg!(windows) {
-        "archoera_music.exe"
+        "archoera_cx.exe"
     } else {
-        "archoera_music"
+        "archoera_cx"
     };
     #[allow(unused_mut)]
-    let mut candidates = vec![expected_dir.join(main_name)];
+    let mut candidates = vec![expected_dir.join(main_name), vault_dir.join(main_name)];
     #[cfg(target_os = "macos")]
     {
-        candidates.push(expected_dir.join("MacOS").join("archoera_music"));
+        candidates.push(expected_dir.join("MacOS").join(main_name));
     }
     let expected = candidates.iter().find(|c| c.exists()).cloned();
     let expected = match expected {
@@ -302,11 +300,10 @@ mod win {
     use windows::core::PWSTR;
     use windows::Win32::Foundation::{CloseHandle, HANDLE, STILL_ACTIVE};
     use windows::Win32::System::Threading::{
-        GetExitCodeProcess, OpenProcess, QueryFullProcessImageNameW, SetProcessMitigationPolicy,
-        ProcessControlFlowGuardPolicy, ProcessDynamicCodePolicy,
+        GetExitCodeProcess, OpenProcess, ProcessControlFlowGuardPolicy, ProcessDynamicCodePolicy,
         ProcessExtensionPointDisablePolicy, ProcessImageLoadPolicy, ProcessSignaturePolicy,
-        ProcessStrictHandleCheckPolicy, PROCESS_MITIGATION_POLICY, PROCESS_NAME_FORMAT,
-        PROCESS_QUERY_LIMITED_INFORMATION,
+        ProcessStrictHandleCheckPolicy, QueryFullProcessImageNameW, SetProcessMitigationPolicy,
+        PROCESS_MITIGATION_POLICY, PROCESS_NAME_FORMAT, PROCESS_QUERY_LIMITED_INFORMATION,
     };
 
     // PROCESS_BASIC_INFORMATION：布局与 C# `ProcessBasicInformation` 一致（ntdll 语义）。
@@ -336,11 +333,11 @@ mod win {
     /// 当前进程父 pid（失败返回 -1，调用方按「父进程缺失」处理）。
     pub fn parent_pid() -> i32 {
         unsafe {
-            let cur = match OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, std::process::id())
-            {
-                Ok(h) => h,
-                Err(_) => return -1,
-            };
+            let cur =
+                match OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, std::process::id()) {
+                    Ok(h) => h,
+                    Err(_) => return -1,
+                };
             let mut info = ProcessBasicInformation {
                 reserved1: core::ptr::null_mut(),
                 peb_base_address: core::ptr::null_mut(),
@@ -474,7 +471,13 @@ mod macos {
         };
         let mut buf = vec![0 as c_char; 4096];
         // SAFETY: buf 为 4096 字节可写缓冲；proc_pidpath 最多写 buffersize 字节。
-        let n = unsafe { f(ppid as c_int, buf.as_mut_ptr() as *mut c_void, buf.len() as u32) };
+        let n = unsafe {
+            f(
+                ppid as c_int,
+                buf.as_mut_ptr() as *mut c_void,
+                buf.len() as u32,
+            )
+        };
         if n <= 0 {
             return None;
         }
@@ -658,7 +661,15 @@ pub fn probe_denylist() -> (usize, usize, Vec<&'static str>) {
         if pid == 0 {
             // 子进程：直接发起该系统调用（参数全 0；过滤器生效时根本不会执行到返回）。
             unsafe {
-                libc::syscall(*nr as libc::c_long, 0usize, 0usize, 0usize, 0usize, 0usize, 0usize);
+                libc::syscall(
+                    *nr as libc::c_long,
+                    0usize,
+                    0usize,
+                    0usize,
+                    0usize,
+                    0usize,
+                    0usize,
+                );
                 libc::_exit(0); // 未被拒 → 自检将报告「未生效」
             }
         } else if pid > 0 {

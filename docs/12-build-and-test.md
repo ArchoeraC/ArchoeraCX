@@ -7,7 +7,7 @@
 
 | 依赖 | 版本 / 说明 |
 |---|---|
-| Flutter | 3.47.7（Dart 3.13.5） |
+| Flutter | 3.50.1（Dart 3.14.0） |
 | .NET SDK | 10 |
 | Rust | stable |
 | CMake | 3.16+ |
@@ -166,13 +166,17 @@ cd app
 ./build/native/async_smoke
 ./build/native/module_smoke
 
-dotnet test core/modules/business/Archoera.Tests/Archoera.Tests.csproj -c Release
+dotnet test --project core/modules/business/Archoera.Tests/Archoera.Tests.csproj -c Release
 dotnet run --project core/modules/business/Archoera.DevHost -c Release -- --check
 dotnet run --project core/modules/business/Archoera.DevHost -c Release -- --self-test-loader
 cargo test --manifest-path core/modules/downloader/Cargo.toml
 
 flutter test
 ```
+
+C# 测试使用 xUnit v3 + Microsoft.Testing.Platform（MTP）。仓库根 `global.json`
+的 `test.runner = Microsoft.Testing.Platform` 让 `dotnet test` 走 MTP 模式，
+因此测试项目用 `--project` 指定；`--filter/--collect` 等 VSTest 参数不再适用。
 
 可选集成测试（需要真实环境变量与临时数据目录）：
 
@@ -237,7 +241,7 @@ logs/account.log              脱敏的账户诊断日志
 - Flutter 不打开 SQLite；所有平台都随 C# 模块分发 SQLitePCLRaw 的 `e_sqlite3`（Linux `libe_sqlite3.so`、macOS `libe_sqlite3.dylib`、Windows `e_sqlite3.dll`），由 C# 按绝对路径加载，宿主不再需要 `libsqlite3`。
 - 账户 token 只在 C# 使用；UI 只拿账户元数据。
 - 失败登录不会写入账户或 token。
-- OS 凭据库（DPAPI/Keychain/libsecret）尚未接入。
+- 保险库优先使用 OS 凭据库（DPAPI/Keychain/Secret Service）；桌面钥匙串不可用时回退 `secret.key`（file 模式）。
 
 ## 6. 发行与合规
 

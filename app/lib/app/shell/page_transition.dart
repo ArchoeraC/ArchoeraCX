@@ -6,7 +6,8 @@ enum _PageTransitionMode { cover, retract, lift }
 /// sliding with the incoming page instead of staying put.
 const pageTransitionSnapshotKey = ValueKey('page-transition-snapshot');
 
-class _PageTransition extends ConsumerStatefulWidget {
+class _PageTransition extends ConsumerStatefulWidget
+{
   const _PageTransition({
     required this.index,
     required this.child,
@@ -30,11 +31,13 @@ class _PageTransition extends ConsumerStatefulWidget {
 }
 
 class _PageTransitionState extends ConsumerState<_PageTransition>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
+    with SingleTickerProviderStateMixin
+    {
+      late final AnimationController _controller;
 
   @override
-  void initState() {
+  void initState()
+  {
     super.initState();
     final reduceMotion = ref.read(appearanceProvider).reduceMotion;
     _controller = AnimationController(
@@ -115,7 +118,8 @@ class _PageTransitionState extends ConsumerState<_PageTransition>
     _disposeAfterFrame(stale);
 
     final cover = widget.coverImage;
-    if (cover == null) {
+    if (cover == null)
+    {
       _controller.value = 1;
       return;
     }
@@ -126,7 +130,8 @@ class _PageTransitionState extends ConsumerState<_PageTransition>
     _controller.forward(from: 0);
   }
 
-  void _onStatusChanged(AnimationStatus status) {
+  void _onStatusChanged(AnimationStatus status)
+  {
     if (status != AnimationStatus.completed) return;
     final image = _previous;
     if (image == null) return;
@@ -137,13 +142,15 @@ class _PageTransitionState extends ConsumerState<_PageTransition>
 
   /// Releases a texture after the current frame, when the snapshot layer that
   /// still samples it has been composited.
-  void _disposeAfterFrame(ui.Image? image) {
+  void _disposeAfterFrame(ui.Image? image)
+  {
     if (image == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) => image.dispose());
   }
 
   @override
-  void dispose() {
+  void dispose()
+  {
     _controller.dispose();
     // No frame is painted after this point, so the texture can go immediately;
     // the transition is the only owner of every adopted cover.
@@ -153,7 +160,8 @@ class _PageTransitionState extends ConsumerState<_PageTransition>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final reduceMotion = ref.watch(appearanceProvider).reduceMotion;
     _controller.duration = reduceMotion
         ? Duration.zero
@@ -162,7 +170,8 @@ class _PageTransitionState extends ConsumerState<_PageTransition>
     final previous = _previous;
     if (previous == null) return current;
 
-    if (_mode == _PageTransitionMode.lift) {
+    if (_mode == _PageTransitionMode.lift)
+    {
       // Page-to-page switches lift the new page under a dissolving snapshot.
       // Painting the snapshot on top lets the dissolve reveal the finished
       // page directly, so no opacity animation is needed and the two layers
@@ -197,7 +206,8 @@ class _PageTransitionState extends ConsumerState<_PageTransition>
     // wallpaper stay visible behind both. This is the recent behaviour; only the
     // solid canvas keeps the older cover/retract motion.
     final snapshot = _Snapshot(key: pageTransitionSnapshotKey, image: previous);
-    if (context.tokens.imageBackground) {
+    if (context.tokens.imageBackground)
+    {
       final leavingHome = _mode == _PageTransitionMode.cover;
       return ClipRect(
         child: Stack(
@@ -220,7 +230,8 @@ class _PageTransitionState extends ConsumerState<_PageTransition>
       );
     }
 
-    if (_mode == _PageTransitionMode.retract) {
+    if (_mode == _PageTransitionMode.retract)
+    {
       // Returning to the dashboard on a solid canvas: the branch page stays and
       // the dashboard snapshot slides down over it.
       return ClipRect(
@@ -259,13 +270,15 @@ class _PageTransitionState extends ConsumerState<_PageTransition>
 /// mode: it and the incoming page tile the viewport while they slide together,
 /// so the shared wallpaper stays visible behind both and no opaque backing
 /// sheet is needed.
-class _Snapshot extends StatelessWidget {
+class _Snapshot extends StatelessWidget
+{
   const _Snapshot({super.key, required this.image});
 
   final ui.Image image;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     return RawImage(
       image: image,
       fit: BoxFit.fitWidth,

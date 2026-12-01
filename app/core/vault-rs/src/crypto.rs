@@ -1,4 +1,4 @@
-// ArchoeraMusic
+// ArchoeraCX
 // Copyright (C) 2026 Archoera && BetaStudio2
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -131,8 +131,7 @@ fn hex(b: &[u8]) -> String {
 
 /// 填充 [buf] 为密码学随机字节。
 pub fn random_bytes(buf: &mut [u8]) -> Result<()> {
-    getrandom::getrandom(buf)
-        .map_err(|e| VaultError::invalid_operation(format!("随机源不可用：{e}")))
+    getrandom::fill(buf).map_err(|e| VaultError::invalid_operation(format!("随机源不可用：{e}")))
 }
 
 pub fn random_vec(n: usize) -> Result<Vec<u8>> {
@@ -180,7 +179,7 @@ pub fn hkdf_sha256(ikm: &[u8], salt: &[u8], info: &[u8], out_len: usize) -> Vec<
 
 /// HMAC-SHA256。
 pub fn hmac_sha256(key: &[u8], msg: &[u8]) -> [u8; 32] {
-    let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(key).expect("HMAC 接受任意长度密钥");
+    let mut mac = Hmac::<Sha256>::new_from_slice(key).expect("HMAC 接受任意长度密钥");
     mac.update(msg);
     mac.finalize().into_bytes().into()
 }
@@ -194,9 +193,16 @@ pub fn aes256gcm_encrypt(
 ) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new_from_slice(key)
         .map_err(|_| VaultError::invalid_data("AES-256-GCM 密钥长度异常"))?;
-    let n = Nonce::from_slice(nonce);
+    let n = Nonce::try_from(nonce)
+        .map_err(|_| VaultError::invalid_data("AES-256-GCM nonce 长度异常"))?;
     cipher
-        .encrypt(n, Payload { msg: plaintext, aad })
+        .encrypt(
+            &n,
+            Payload {
+                msg: plaintext,
+                aad,
+            },
+        )
         .map_err(|_| VaultError::auth_tag("AES-256-GCM 加密失败"))
 }
 
@@ -209,10 +215,11 @@ pub fn aes256gcm_decrypt(
 ) -> Result<Vec<u8>> {
     let cipher = Aes256Gcm::new_from_slice(key)
         .map_err(|_| VaultError::invalid_data("AES-256-GCM 密钥长度异常"))?;
-    let n = Nonce::from_slice(nonce);
+    let n = Nonce::try_from(nonce)
+        .map_err(|_| VaultError::invalid_data("AES-256-GCM nonce 长度异常"))?;
     cipher
         .decrypt(
-            n,
+            &n,
             Payload {
                 msg: ciphertext_and_tag,
                 aad,

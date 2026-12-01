@@ -1,4 +1,4 @@
-// ArchoeraMusic
+// ArchoeraCX
 // Copyright (C) 2026 Archoera && BetaStudio2
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
@@ -145,6 +145,10 @@ impl VaultLockout {
     fn write_file(&self, failures: i32, until: i64) {
         // 与其它敏感区间一致：独占 tmp + 拒绝符号链接/FIFO（退避状态本身是明文，
         // 但仍不应成为「覆盖任意文件 / 挂死保存路径」的入口）。
-        let _ = crate::safefile::write_atomic(&self.path, format!("{failures} {until}").as_bytes(), false);
+        let _ = crate::safefile::write_atomic(
+            &self.path,
+            format!("{failures} {until}").as_bytes(),
+            false,
+        );
     }
 }

@@ -5,7 +5,8 @@ part of '../shell.dart';
 /// Navigation lives on the left, account and launch actions on the right. This
 /// keeps the middle of the window free for content and avoids a floating dock
 /// competing with page cards.
-class _CommandBar extends StatelessWidget {
+class _CommandBar extends StatelessWidget
+{
   const _CommandBar({
     required this.contentMaxWidth,
     required this.destinations,
@@ -29,7 +30,8 @@ class _CommandBar extends StatelessWidget {
   final VoidCallback onLaunch;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final tokens = context.tokens;
     final l10n = AppLocalizations.of(context);
     // The home page keeps the slimmer footer: it has no launch action and the
@@ -171,7 +173,8 @@ class _CommandBar extends StatelessWidget {
     // Frosted glass over the wallpaper: one clipped backdrop blur behind the
     // translucent plate. The home footer stays fully transparent, and solid
     // themes keep the plain canvas-coloured bar.
-    if (tokens.imageBackground && !onHome) {
+    if (tokens.imageBackground && !onHome)
+    {
       return ClipRect(
         child: BackdropFilter(
           key: const ValueKey('command-bar-glass'),
@@ -193,7 +196,8 @@ enum _NavDensity { normal, dense, compact }
 /// fixed window breakpoint keeps short locales at full size: a wide Chinese
 /// window must not shrink tabs that already fit, and an English window must
 /// not clip the last one.
-class _NavMetrics {
+class _NavMetrics
+{
   const _NavMetrics({
     required this.normal,
     required this.dense,
@@ -213,7 +217,8 @@ class _NavMetrics {
     compact: _rowWidth(context, destinations, _NavDensity.compact),
   );
 
-  _NavDensity pick(double available) {
+  _NavDensity pick(double available)
+  {
     if (normal <= available) return _NavDensity.normal;
     if (dense <= available) return _NavDensity.dense;
     return _NavDensity.compact;
@@ -223,7 +228,8 @@ class _NavMetrics {
     BuildContext context,
     List<AppDestination> destinations,
     _NavDensity density,
-  ) {
+  )
+  {
     final compact = density == _NavDensity.compact;
     final dense = density == _NavDensity.dense;
     final padding = compact
@@ -261,7 +267,8 @@ class _NavMetrics {
       total += painter.width;
       painter.dispose();
     }
-    if (destinations.isNotEmpty) {
+    if (destinations.isNotEmpty)
+    {
       total += spacing * (destinations.length - 1);
     }
     return total;
@@ -275,7 +282,8 @@ class _NavMetrics {
 /// new one, and only one extra paint is added to the bar. Items are measured
 /// after layout (they change width with the language, the compact breakpoint
 /// and the theme font), so the plate always matches the real hit target.
-class _NavTabs extends StatefulWidget {
+class _NavTabs extends StatefulWidget
+{
   const _NavTabs({
     required this.destinations,
     required this.currentIndex,
@@ -294,7 +302,8 @@ class _NavTabs extends StatefulWidget {
   State<_NavTabs> createState() => _NavTabsState();
 }
 
-class _NavTabsState extends State<_NavTabs> {
+class _NavTabsState extends State<_NavTabs>
+{
   final GlobalKey _stackKey = GlobalKey();
   final List<GlobalKey> _itemKeys = <GlobalKey>[];
 
@@ -310,14 +319,16 @@ class _NavTabsState extends State<_NavTabs> {
   bool _pendingAnimate = false;
 
   @override
-  void initState() {
+  void initState()
+  {
     super.initState();
     _resizeKeys(widget.destinations.length);
     _schedule();
   }
 
   @override
-  void didUpdateWidget(covariant _NavTabs oldWidget) {
+  void didUpdateWidget(covariant _NavTabs oldWidget)
+  {
     super.didUpdateWidget(oldWidget);
     _resizeKeys(widget.destinations.length);
     // Selection changes animate; pure relayouts (window resize, language
@@ -328,28 +339,35 @@ class _NavTabsState extends State<_NavTabs> {
     _schedule();
   }
 
-  void _resizeKeys(int length) {
-    while (_itemKeys.length < length) {
+  void _resizeKeys(int length)
+  {
+    while (_itemKeys.length < length)
+    {
       _itemKeys.add(GlobalKey());
     }
-    if (_itemKeys.length > length) {
+    if (_itemKeys.length > length)
+    {
       _itemKeys.removeRange(length, _itemKeys.length);
     }
   }
 
-  void _schedule() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+  void _schedule()
+  {
+    WidgetsBinding.instance.addPostFrameCallback((_)
+    {
       if (mounted) _reposition();
     });
   }
 
-  void _reposition() {
+  void _reposition()
+  {
     final stack = _stackKey.currentContext?.findRenderObject();
     if (stack is! RenderBox || !stack.hasSize) return;
     final index = widget.destinations.indexWhere(
       (destination) => destination.branchIndex == widget.currentIndex,
     );
-    if (index < 0) {
+    if (index < 0)
+    {
       if (_plate != null) setState(() => _plate = null);
       return;
     }
@@ -357,7 +375,8 @@ class _NavTabsState extends State<_NavTabs> {
     // The home destination never carries the selected plate: the dashboard is
     // the canvas itself, and a highlighted "home" tab would read as a second
     // header. Other destinations still show the plate normally.
-    if (widget.destinations[index].path == '/') {
+    if (widget.destinations[index].path == '/')
+    {
       _pendingAnimate = false;
       if (_plate != null) setState(() => _plate = null);
       return;
@@ -371,14 +390,16 @@ class _NavTabsState extends State<_NavTabs> {
     if (rect == _plate) return;
     final animate = _pendingAnimate;
     _pendingAnimate = false;
-    setState(() {
+    setState(()
+    {
       _plate = rect;
       _animate = animate;
     });
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final tokens = context.tokens;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final plate = _plate;
@@ -440,11 +461,13 @@ class _NavTabsState extends State<_NavTabs> {
 /// Angular by design: two cut corners from the panel language instead of a
 /// generic rounded pill. The accent fill is the soft token so the label keeps
 /// its contrast in both themes, and the hairline is the only strong edge.
-class _NavPlate extends StatelessWidget {
+class _NavPlate extends StatelessWidget
+{
   const _NavPlate();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final tokens = context.tokens;
     return DecoratedBox(
       key: const ValueKey('nav-highlight'),
@@ -462,7 +485,8 @@ class _NavPlate extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
+class _NavItem extends StatelessWidget
+{
   const _NavItem({
     super.key,
     required this.destination,
@@ -492,7 +516,8 @@ class _NavItem extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final tokens = context.tokens;
     final foreground = highlighted ? tokens.accent : tokens.textSecondary;
     // The home destination is the page canvas itself, so it never grows a
@@ -571,9 +596,13 @@ class _NavItem extends StatelessWidget {
   }
 }
 
-enum _AccountMenuAction { manage }
+enum _AccountMenuAction
+{
+  manage
+}
 
-class _AccountButton extends ConsumerStatefulWidget {
+class _AccountButton extends ConsumerStatefulWidget
+{
   const _AccountButton({
     required this.account,
     required this.compact,
@@ -588,13 +617,15 @@ class _AccountButton extends ConsumerStatefulWidget {
   ConsumerState<_AccountButton> createState() => _AccountButtonState();
 }
 
-class _AccountButtonState extends ConsumerState<_AccountButton> {
+class _AccountButtonState extends ConsumerState<_AccountButton> 
+{
   final GlobalKey _buttonKey = GlobalKey();
   double _scrollAccumulator = 0;
   DateTime _lastWheelSwitch = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final tokens = context.tokens;
     final l10n = AppLocalizations.of(context);
     final accounts = ref.watch(accountsProvider).value ?? const <Account>[];
@@ -603,7 +634,8 @@ class _AccountButtonState extends ConsumerState<_AccountButton> {
     final detail = current?.kind.labelFor(l10n) ?? l10n.accountNoAccounts;
     final initial = current == null ? '+' : name.characters.first.toUpperCase();
 
-    void handlePointerSignal(PointerSignalEvent event) {
+    void handlePointerSignal(PointerSignalEvent event)
+    {
       if (event is! PointerScrollEvent) return;
       if (accounts.length < 2) return;
       // Horizontal touchpad gestures are not account switching.
@@ -748,11 +780,13 @@ class _AccountButtonState extends ConsumerState<_AccountButton> {
     );
 
     if (!mounted || selected == null) return;
-    if (selected == _AccountMenuAction.manage) {
+    if (selected == _AccountMenuAction.manage) 
+    {
       widget.onTap();
       return;
     }
-    if (selected is Account) {
+    if (selected is Account) 
+    {
       await _switchTo(selected, l10n);
     }
   }
@@ -761,7 +795,8 @@ class _AccountButtonState extends ConsumerState<_AccountButton> {
     List<Account> accounts,
     int direction,
     AppLocalizations l10n,
-  ) {
+  )
+  {
     if (accounts.length < 2) return;
     final currentId = widget.account?.id;
     var index = accounts.indexWhere((account) => account.id == currentId);
@@ -771,7 +806,8 @@ class _AccountButtonState extends ConsumerState<_AccountButton> {
     _switchTo(next, l10n);
   }
 
-  Future<void> _switchTo(Account account, AppLocalizations l10n) async {
+  Future<void> _switchTo(Account account, AppLocalizations l10n) async
+  {
     if (account.id == widget.account?.id) return;
     try {
       await ref.read(accountsProvider.notifier).select(account.id);
@@ -784,13 +820,15 @@ class _AccountButtonState extends ConsumerState<_AccountButton> {
   }
 }
 
-class _AccountMenuRow extends StatelessWidget {
+class _AccountMenuRow extends StatelessWidget
+{
   const _AccountMenuRow({required this.account});
 
   final Account account;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final l10n = AppLocalizations.of(context);
     final tokens = context.tokens;
     return Row(
@@ -826,7 +864,8 @@ class _AccountMenuRow extends StatelessWidget {
   }
 }
 
-class _LaunchButton extends StatelessWidget {
+class _LaunchButton extends StatelessWidget
+{
   const _LaunchButton({
     super.key,
     required this.compact,
@@ -843,7 +882,8 @@ class _LaunchButton extends StatelessWidget {
   final String tooltip;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context)
+  {
     final tokens = context.tokens;
 
     return Tooltip(

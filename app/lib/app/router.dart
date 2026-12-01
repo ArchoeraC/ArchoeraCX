@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../pages/accounts_page.dart';
@@ -31,7 +31,8 @@ import 'shell.dart';
 /// Every page is wrapped in [AppPageSurface]: routes do not paint their own
 /// background, and without a route-scoped material the pages' ink effects land
 /// on the shell material and float above the next route.
-GoRouter buildAppRouter({String? initialLocation}) {
+GoRouter buildAppRouter({String? initialLocation})
+{
   final configured =
       initialLocation ??
       Platform.environment['ARCHOERACX_INITIAL_ROUTE']?.trim();
@@ -96,7 +97,8 @@ GoRouter buildAppRouter({String? initialLocation}) {
                   GoRoute(
                     path: 'platform/:provider/:packId',
                     name: 'download-platform-pack',
-                    pageBuilder: (context, state) {
+                    pageBuilder: (context, state)
+                    {
                       final extra = state.extra;
                       final pack = extra is PlatformPackSummary ? extra : null;
                       return _fadeSlidePage(
@@ -123,7 +125,8 @@ GoRouter buildAppRouter({String? initialLocation}) {
                   GoRoute(
                     path: 'project/:kind/:projectId',
                     name: 'download-project',
-                    pageBuilder: (context, state) {
+                    pageBuilder: (context, state)
+                    {
                       final extra = state.extra;
                       return _fadeSlidePage(
                         context,
@@ -234,12 +237,14 @@ Page<void> _fadeSlidePage(
     child: child,
     transitionDuration: duration,
     reverseTransitionDuration: reverseDuration,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+    transitionsBuilder: (context, animation, secondaryAnimation, child)
+    {
       if (duration == Duration.zero) return child;
       return AnimatedBuilder(
         animation: animation,
         child: child,
-        builder: (context, child) {
+        builder: (context, child)
+        {
           final value = animation.value.clamp(0.0, 1.0);
           final curve = animation.status == AnimationStatus.reverse
               ? Curves.easeInCubic

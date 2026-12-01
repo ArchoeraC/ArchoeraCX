@@ -51,7 +51,8 @@ final List<tray.ListenerId> _trayListenerIds = <tray.ListenerId>[];
 /// example GNOME without the AppIndicator extension, or a headless session)
 /// leaves the launcher with its default behaviour, where closing the window
 /// quits the application.
-Future<void> setupDesktopIntegration() async {
+Future<void> setupDesktopIntegration() async
+{
   if (_setupStarted) return;
   _setupStarted = true;
   if (kIsWeb) return;
@@ -65,11 +66,14 @@ Future<void> setupDesktopIntegration() async {
   // Resolving attaches the close-request handler, which is what turns the
   // close button into "hide to tray"; without a window the platform default
   // (quit) stays in place.
-  try {
-    if (_resolveMainWindow() == null) {
+  try
+  {
+    if (_resolveMainWindow() == null)
+    {
       _logFailure('window unavailable', 'no native window', StackTrace.current);
     }
-  } catch (error, stackTrace) {
+  } catch (error, stackTrace)
+  {
     _logFailure('window manager unavailable', error, stackTrace);
   }
 }
@@ -80,16 +84,20 @@ Future<void> setupDesktopIntegration() async {
 /// still gets "close to tray": the next window action retries the lookup.
 /// Widget tests run without the native library, where the FFI lookup throws
 /// [ArgumentError]; every window action then degrades to a no-op.
-Window? _resolveMainWindow() {
+Window? _resolveMainWindow()
+{
   final cached = _mainWindow;
   if (cached != null) return cached;
-  try {
+  try
+  {
     final window = WindowManager.instance.getCurrent();
     if (window == null) return null;
     _mainWindow = window;
     _attachCloseListener(window);
     return window;
-  } on ArgumentError {
+  }
+  on ArgumentError
+  {
     return null;
   }
 }
@@ -98,12 +106,15 @@ Window? _resolveMainWindow() {
 ///
 /// A close request reaches this window's own listeners and is approved unless
 /// the listener cancels it, which is what "close to tray" does.
-void _attachCloseListener(Window window) {
+void _attachCloseListener(Window window)
+{
   if (!_trayReady || _closeInterceptionAttached) return;
-  try {
+  try
+  {
     window.addListener(_onWindowEvent);
     _closeInterceptionAttached = true;
-  } catch (error, stackTrace) {
+  } catch (error, stackTrace)
+  {
     _logFailure('window close interception unavailable', error, stackTrace);
   }
 }
@@ -112,22 +123,26 @@ void _attachCloseListener(Window window) {
 ///
 /// The menu is always declared: on Windows the tray icon shows no menu at all
 /// unless [tray.TrayIcon.setContextMenu] is called, even for the right click.
-Future<void> _setUpTray() async {
-  try {
+Future<void> _setUpTray() async
+{
+  try
+  {
     if (!tray.TrayManager.instance.isSupported()) return;
 
     final trayIcon = tray.TrayIcon.create();
     if (trayIcon == null) return;
 
     final icon = tray.ImageAsset.fromAsset(_trayIconAsset);
-    if (icon == null) {
+    if (icon == null)
+    {
       trayIcon.dispose();
       return;
     }
 
     final l10n = await _loadLocalizations();
     final menu = _createTrayMenu(l10n);
-    if (menu == null) {
+    if (menu == null)
+    {
       icon.dispose();
       trayIcon.dispose();
       return;
@@ -144,7 +159,8 @@ Future<void> _setUpTray() async {
     _trayResources.addAll(<Object>[icon, menu, trayIcon]);
     _trayListenerIds.add(trayIcon.addListener(_onTrayEvent));
     _trayReady = true;
-  } catch (error, stackTrace) {
+  } catch (error, stackTrace)
+  {
     _logFailure('system tray unavailable', error, stackTrace);
   }
 }
@@ -153,7 +169,8 @@ Future<void> _setUpTray() async {
 ///
 /// Built once per launch with the language selected at startup; changing the
 /// UI language later applies on the next launch, like the tray itself.
-tray.Menu? _createTrayMenu(AppLocalizations l10n) {
+tray.Menu? _createTrayMenu(AppLocalizations l10n)
+{
   final menu = tray.Menu.create();
   if (menu == null) return null;
 
@@ -161,7 +178,8 @@ tray.Menu? _createTrayMenu(AppLocalizations l10n) {
     l10n.trayShow,
     tray.MenuItemType.normal,
   );
-  if (showItem == null) {
+  if (showItem == null)
+  {
     menu.dispose();
     return null;
   }
@@ -176,12 +194,14 @@ tray.Menu? _createTrayMenu(AppLocalizations l10n) {
     l10n.trayQuit,
     tray.MenuItemType.normal,
   );
-  if (quitItem == null) {
+  if (quitItem == null)
+  {
     menu.dispose();
     showItem.dispose();
     return null;
   }
-  quitItem.addListener((event) {
+  quitItem.addListener((event)
+  {
     if (event is tray.MenuItemClickedEvent) unawaited(quitApplication());
   });
   menu.addItem(quitItem);
@@ -203,7 +223,8 @@ void shutdownDesktopIntegration() {
 
   for (final resource in _trayResources.reversed) {
     try {
-      switch (resource) {
+      switch (resource)
+      {
         case tray.TrayIcon icon:
           icon.dispose();
         case tray.Menu menu:
@@ -213,7 +234,9 @@ void shutdownDesktopIntegration() {
         case tray.Image image:
           image.dispose();
       }
-    } catch (_) {
+    }
+    catch (_)
+    {
       // Native teardown must never make quitting fail.
     }
   }
@@ -226,28 +249,33 @@ void shutdownDesktopIntegration() {
 Future<AppLocalizations> _loadLocalizations() async =>
     AppLocalizations.delegate.load(await resolveStartupLocale());
 
-void _onTrayEvent(tray.TrayIconEvent event) {
+void _onTrayEvent(tray.TrayIconEvent event)
+{
   // Linux panels own tray clicks and only open the menu, so this covers
   // Windows and macOS. The right click also shows the window; the menu itself
   // is opened by the native side through `contextMenuTrigger`.
   if (event is tray.TrayIconClickedEvent ||
       event is tray.TrayIconDoubleClickedEvent ||
-      event is tray.TrayIconRightClickedEvent) {
-    unawaited(activateMainWindow());
-  }
+      event is tray.TrayIconRightClickedEvent)
+      {
+        unawaited(activateMainWindow());
+      }
 }
 
 /// Brings the existing window forward, restoring it from minimized or hidden
 /// state. Shared by the tray and the single-instance activation event.
-Future<void> activateMainWindow() async {
+Future<void> activateMainWindow() async
+{
   if (_quitRequested) return;
-  try {
+  try
+  {
     final window = _resolveMainWindow();
     if (window == null) return;
     if (window.isMinimized) window.restore();
     window.show();
     window.focus();
-  } catch (error, stackTrace) {
+  } catch (error, stackTrace)
+  {
     _logFailure('cannot show the main window', error, stackTrace);
   }
 }
@@ -256,10 +284,13 @@ Future<void> activateMainWindow() async {
 ///
 /// Callers must check [isTrayAvailable] first: without a tray icon a hidden
 /// window could not be brought back.
-Future<void> hideMainWindow() async {
-  try {
+Future<void> hideMainWindow() async
+{
+  try
+  {
     _resolveMainWindow()?.hide();
-  } catch (error, stackTrace) {
+  } catch (error, stackTrace)
+  {
     _logFailure('cannot hide the main window', error, stackTrace);
   }
 }
@@ -269,10 +300,14 @@ Future<void> hideMainWindow() async {
 /// The primary has already received the activation message. Exiting here
 /// prevents a second visible window, tray icon and widget tree from being
 /// created.
-Future<void> exitSecondaryInstance() async {
-  try {
+Future<void> exitSecondaryInstance() async
+{
+  try
+  {
     _resolveMainWindow()?.hide();
-  } catch (_) {
+  }
+  catch (_)
+  {
     // The process must exit even when the window plugin is unavailable.
   }
   exit(0);
@@ -283,24 +318,28 @@ Future<void> exitSecondaryInstance() async {
 /// Runs on the close request's own callback, so cancelling [event] there is
 /// what keeps the window alive. A request started by [quitApplication] is
 /// approved instead of being intercepted again.
-Future<void> _onWindowEvent(WindowEvent event) async {
+Future<void> _onWindowEvent(WindowEvent event) async
+{
   if (event is! WindowCloseRequestedEvent) return;
   if (_quitRequested) return;
 
   var closeToTray = false;
-  try {
+  try
+  {
     closeToTray = await readCloseToTrayPreference();
-  } catch (_) {
+  }
+  catch (_)
+  {
     // A missing preference store keeps the default (quit).
   }
 
-  if (closeToTray && _trayReady) {
+  if (closeToTray && _trayReady)
+  {
     // Hiding keeps the engine, the task pump and every download alive.
     event.request.cancel();
     await hideMainWindow();
     return;
   }
-
   await quitApplication();
 }
 
@@ -326,10 +365,12 @@ Future<void> closeMainWindowForQuit({
 /// Shared by the tray menu, the window close button and the
 /// "quit after the game exits" monitor so every clean exit tears the window
 /// down exactly once. Never throws; a failure leaves the launcher running.
-Future<void> quitApplication() async {
+Future<void> quitApplication() async
+{
   if (_quitRequested) return;
   _quitRequested = true;
-  try {
+  try
+  {
     final window = _resolveMainWindow();
     // Quit can be triggered from a tray menu callback; let that callback
     // unwind before freeing the menu it is currently dispatching.
@@ -341,13 +382,15 @@ Future<void> quitApplication() async {
       closeWindow: () => window?.close() ?? false,
       quitProcess: exit,
     );
-  } catch (error, stackTrace) {
+  } catch (error, stackTrace)
+  {
     _quitRequested = false;
     _logFailure('cannot close the application', error, stackTrace);
   }
 }
 
-void _logFailure(String message, Object error, StackTrace stackTrace) {
+void _logFailure(String message, Object error, StackTrace stackTrace)
+{
   if (!kDebugMode) return;
   debugPrint('desktop integration: $message: $error\n$stackTrace');
 }

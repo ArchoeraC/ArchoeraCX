@@ -1,5 +1,5 @@
 using System.Buffers.Binary;
-using SevenZip.Compression.LZMA;
+using SharpCompress.Compressors.LZMA;
 
 namespace Archoera.Infrastructure.Loaders.Native;
 
@@ -24,9 +24,11 @@ internal static class LzmaContainer
         var outputSize = BinaryPrimitives.ReadInt64LittleEndian(data.AsSpan(5, 8));
         using var input = new MemoryStream(data, HeaderLength, data.Length - HeaderLength);
         using var output = new MemoryStream();
-        var decoder = new Decoder();
-        decoder.SetDecoderProperties(properties);
-        decoder.Code(input, output, input.Length, outputSize, null);
+        using (var decoder = new LzmaStream(properties, input, input.Length, outputSize))
+        {
+            decoder.CopyTo(output);
+        }
+
         return output.ToArray();
     }
 }
