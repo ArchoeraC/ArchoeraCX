@@ -11,6 +11,7 @@
 #include "foundation/core_internal.h"
 #include "foundation/core_tasks.h"
 #include "system/core_status.h"
+#include "window/core_window.h"
 
 #include <algorithm>
 #include <atomic>
@@ -145,6 +146,11 @@ ARCHOERA_API void archoera_shutdown(archoera_core* core) {
 
     // The status sampler pushes domain events; join it before the queue dies.
     archoera::stop_status_watch(*core);
+
+    // Disconnect the native window watcher before the core (and the event
+    // queue its callbacks publish to) is destroyed. Close interception is
+    // restored so a late native close request cannot reach freed memory.
+    archoera::stop_window(*core);
 
     // The activation listener may publish a domain event from its own thread.
     // shutting_down is already set, so stopping it here is the last producer

@@ -16,6 +16,7 @@ import 'system/system.dart';
 import 'system/ping.dart';
 import 'versions/versions.dart';
 import 'wiki/wiki.dart';
+import 'window/window.dart';
 import 'core_transport.dart';
 
 export 'accounts/accounts.dart';
@@ -34,6 +35,7 @@ export 'system/system.dart';
 export 'system/ping.dart';
 export 'versions/versions.dart';
 export 'wiki/wiki.dart';
+export 'window/window.dart';
 export 'core_transport.dart';
 
 /// Event-driven Dart binding for the minimal `archoera_core` ABI.
@@ -71,7 +73,8 @@ final class CoreClient extends CoreTransport
         CoreClientStats,
         CoreClientSystem,
         CoreClientVersions,
-        CoreClientWiki {
+        CoreClientWiki,
+        CoreClientWindow {
   CoreClient._(super.library);
 
   /// ABI version this binding was generated against.

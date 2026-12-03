@@ -79,9 +79,8 @@ class AppTokens extends ThemeExtension<AppTokens> {
       imageBackground ? textPrimary.withValues(alpha: 0.10) : surface2;
 
   /// Pressed fill paired with [hoverFill]; null keeps the theme's own ink.
-  Color? get pressedFill => imageBackground
-      ? textPrimary.withValues(alpha: 0.16)
-      : null;
+  Color? get pressedFill =>
+      imageBackground ? textPrimary.withValues(alpha: 0.16) : null;
 
   final double radiusS;
   final double radiusM;
@@ -113,7 +112,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     surface3: Color(0xFFE8EBF3),
     textPrimary: Color(0xFF111827),
     textSecondary: Color(0xFF4B5563),
-    textTertiary: Color(0xFF8A94A6),
+    // 4.5:1 on the page, surface and control fills; the old #8A94A6 read as
+    // washed-out 12 px helper text on every light panel.
+    textTertiary: Color(0xFF5F6B7C),
     danger: Color(0xFFD64545),
     success: Color(0xFF2F9E6B),
     warning: Color(0xFFB7791F),
@@ -146,7 +147,9 @@ class AppTokens extends ThemeExtension<AppTokens> {
     surface3: Color(0xFF27313F),
     textPrimary: Color(0xFFF2F5FA),
     textSecondary: Color(0xFFAAB5C6),
-    textTertiary: Color(0xFF738094),
+    // 4.5:1 even on surface3 (#27313F), so helper text stays legible in the
+    // dark theme without competing with body copy.
+    textTertiary: Color(0xFF8C9AB0),
     danger: Color(0xFFFF7A7A),
     success: Color(0xFF54D39A),
     warning: Color(0xFFF0B45A),
@@ -377,7 +380,7 @@ abstract final class AppSpacing {
 
 /// Shell dimensions.
 abstract final class AppLayout {
-  static const titleBarHeight = 48.0;
+  static const titleBarHeight = 64.0;
   static const bottomBarHeight = 60.0;
   static const homeBarHeight = 46.0;
   static const contentMaxWidth = 1400.0;

@@ -531,11 +531,22 @@ class _VersionsPanelState extends ConsumerState<_VersionsPanel> {
           const Expanded(child: Center(child: CircularProgressIndicator()))
         else if (_error != null)
           Expanded(
-            child: Center(
-              child: Text(
-                '${l10n.versionLoadFailed} $_error',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: tokens.danger),
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: AppEmptyState(
+                    icon: AppIcons.warning,
+                    iconColor: context.tokens.warning,
+                    title: l10n.versionLoadFailed,
+                    message: _error!,
+                    primaryAction: OutlinedButton.icon(
+                      onPressed: _loading ? null : _load,
+                      icon: const Icon(AppIcons.refresh, size: 18),
+                      label: Text(l10n.commonRetry),
+                    ),
+                  ),
+                ),
               ),
             ),
           )

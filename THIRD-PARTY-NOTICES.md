@@ -123,7 +123,6 @@ Versions are locked by `app/pubspec.lock`. The Flutter SDK and Dart SDK are BSD-
 | `vector_math` | 2.4.4 | transitive | BSD-3-Clause | https://pub.dev/packages/vector_math/versions/2.4.4 |
 | `vm_service` | 15.4.0 | transitive | BSD-3-Clause | https://pub.dev/packages/vm_service/versions/15.4.0 |
 | `web` | 1.1.2 | transitive | BSD-3-Clause | https://pub.dev/packages/web/versions/1.1.2 |
-| `window_manager` | 0.7.2 | runtime | MIT | https://pub.dev/packages/window_manager/versions/0.7.2 |
 | `xdg_directories` | 1.1.0 | transitive | BSD-3-Clause | https://pub.dev/packages/xdg_directories/versions/1.1.0 |
 | `yaml` | 3.1.4 | transitive | MIT | https://pub.dev/packages/yaml/versions/3.1.4 |
 | Flutter SDK | 3.50.1 | runtime | BSD-3-Clause | https://github.com/flutter/flutter |

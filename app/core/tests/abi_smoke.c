@@ -58,6 +58,7 @@ int main(void) {
   uint64_t modules_task = 0;
   uint64_t gpu_task = 0;
   uint64_t appearance_task = 0;
+  uint64_t window_task = 0;
   uint64_t rejected_task = 123;
   uint64_t unknown_task = 123;
   uint64_t first_seq = 0;
@@ -386,6 +387,61 @@ int main(void) {
   CHECK(archoera_call(core, "system.revealPath", "{}", &rejected_task, &err) ==
         ARCHOERA_E_INVALID);
   CHECK(rejected_task == 0);
+
+  /* system.window.* validates its payload before touching a native window. */
+  rejected_task = 123;
+  CHECK(archoera_call(core, "system.window.setSize",
+                      "{\"width\":0,\"height\":600}", &rejected_task,
+                      &err) == ARCHOERA_E_INVALID);
+  CHECK(rejected_task == 0);
+  rejected_task = 123;
+  CHECK(archoera_call(core, "system.window.setPosition",
+                      "{\"x\":0}", &rejected_task, &err) ==
+        ARCHOERA_E_INVALID);
+  CHECK(rejected_task == 0);
+  rejected_task = 123;
+  CHECK(archoera_call(core, "system.window.setDecor", "{\"mode\":\"glass\"}",
+                      &rejected_task, &err) == ARCHOERA_E_INVALID);
+  CHECK(rejected_task == 0);
+  rejected_task = 123;
+  CHECK(archoera_call(core, "system.window.startResize", "{\"edge\":\"corner\"}",
+                      &rejected_task, &err) == ARCHOERA_E_INVALID);
+  CHECK(rejected_task == 0);
+
+  /* Even without a runner window the state snapshot stays well formed. */
+  CHECK(archoera_call(core, "system.window.state", "{}", &window_task, &err) ==
+        ARCHOERA_OK);
+  CHECK(window_task != 0);
+  {
+    int found = 0;
+    for (int attempt = 0; attempt < 8 && !found; ++attempt) {
+      count = archoera_poll(core, events, 64);
+      if (count < 0) {
+        break;
+      }
+      for (int index = 0; index < count; ++index) {
+        if (events[index].task_id == window_task) {
+          CHECK(events[index].state == ARCHOERA_TASK_COMPLETED);
+          found = 1;
+        }
+      }
+      if (!found && count == 0) {
+        break;
+      }
+    }
+    CHECK(found);
+  }
+  free(json);
+  json = NULL;
+  len = 0;
+  CHECK(archoera_result(core, window_task, NULL, 0, &len, &err) == ARCHOERA_OK);
+  json = (char*)malloc(len);
+  CHECK(json != NULL);
+  CHECK(archoera_result(core, window_task, json, len, &len, &err) ==
+        ARCHOERA_OK);
+  CHECK(strstr(json, "\"minimized\":") != NULL);
+  CHECK(strstr(json, "\"geometryKnown\":") != NULL);
+  archoera_release(core, window_task);
 
   /* Cancel is idempotent for terminal tasks. */
   CHECK(archoera_cancel(core, ping_task) == ARCHOERA_OK);

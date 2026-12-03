@@ -10,6 +10,7 @@ class AppEmptyState extends StatelessWidget {
     required this.message,
     this.primaryAction,
     this.secondaryAction,
+    this.iconColor,
   });
 
   final IconData icon;
@@ -17,6 +18,9 @@ class AppEmptyState extends StatelessWidget {
   final String message;
   final Widget? primaryAction;
   final Widget? secondaryAction;
+
+  /// Overrides the default accent icon when the state is a warning or error.
+  final Color? iconColor;
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +35,7 @@ class AppEmptyState extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: tokens.accent, size: 30),
+              Icon(icon, color: iconColor ?? tokens.accent, size: 30),
               const SizedBox(height: AppSpacing.md),
               Text(
                 title,

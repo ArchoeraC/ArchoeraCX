@@ -722,14 +722,6 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.1.2"
-  window_manager:
-    dependency: "direct main"
-    description:
-      name: window_manager
-      sha256: e4e36bbe1b57afe04220c9cfe2c92d85004a47763ae0b6695b7a93ddb055f9b6
-      url: "https://pub.flutter-io.cn"
-    source: hosted
-    version: "0.7.2"
   xdg_directories:
     dependency: transitive
     description:

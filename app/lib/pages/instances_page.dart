@@ -271,11 +271,14 @@ class _InstancesPageState extends ConsumerState<InstancesPage> {
                 // Rows get very wide on a fullscreen window; switch to a card
                 // grid so actions stay near their instance and the page uses
                 // the available width.
-                final maxColumns = constraints.maxWidth >= 2200
+                // Full-bleed content is wider than the old 1400 px cap, so the
+                // breakpoints moved down with it: a 1440 px window now fits
+                // three cards instead of leaving a two-plus-one ragged row.
+                final maxColumns = constraints.maxWidth >= 2000
                     ? 5
-                    : constraints.maxWidth >= 1850
+                    : constraints.maxWidth >= 1600
                     ? 4
-                    : constraints.maxWidth >= 1500
+                    : constraints.maxWidth >= 1280
                     ? 3
                     : constraints.maxWidth >= 1020
                     ? 2

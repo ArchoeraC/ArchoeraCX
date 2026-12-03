@@ -15,6 +15,8 @@ const _accentPresets = <Color>[
   Color(0xFF4DD8E0),
 ];
 
+const _accentDetailIndent = AppSpacing.sm + 34 + AppSpacing.sm;
+
 String _hexColor(Color color) {
   final value = color.toARGB32() & 0xFFFFFF;
   return '#${value.toRadixString(16).padLeft(6, '0').toUpperCase()}';
@@ -48,8 +50,8 @@ class _AccentSwatchRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        0,
+        _accentDetailIndent,
+        AppSpacing.xs,
         AppSpacing.sm,
         AppSpacing.sm,
       ),
@@ -119,8 +121,8 @@ class _SystemAccentRow extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        0,
+        _accentDetailIndent,
+        AppSpacing.xs,
         AppSpacing.sm,
         AppSpacing.sm,
       ),

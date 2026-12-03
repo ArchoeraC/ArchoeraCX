@@ -864,7 +864,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
-  String get settingsSubtitle => 'Appearance, storage, Java, and about.';
+  String get settingsSubtitle =>
+      'Adjust appearance, launch behavior, and local data.';
 
   @override
   String get settingsGeneral => 'General';
@@ -2550,6 +2551,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDensityComfortable => 'Comfortable';
+
+  @override
+  String get settingsWindowDecor => 'Window decoration';
+
+  @override
+  String get settingsWindowDecorDesc =>
+      'Borderless is the default; switch back to the native title bar or a separate custom title strip here.';
+
+  @override
+  String get settingsWindowDecorSystem => 'Native';
+
+  @override
+  String get settingsWindowDecorCaption => 'In-app title bar';
+
+  @override
+  String get settingsWindowDecorBorderless => 'Borderless';
+
+  @override
+  String get windowMinimize => 'Minimize';
+
+  @override
+  String get windowMaximize => 'Maximize';
+
+  @override
+  String get windowRestore => 'Restore';
+
+  @override
+  String get windowClose => 'Close window';
 
   @override
   String get settingsThemeMode => 'Color mode';

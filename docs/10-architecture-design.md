@@ -632,19 +632,19 @@ Flutter 热重启
 | 能力 | 实现 | 说明 |
 |---|---|---|
 | 单实例 | C++ 每用户锁 + 本地 IPC | Windows `Local\…SingleInstance` 命名互斥体 + 命名管道；Linux/macOS `flock` + Unix socket；首实例监听，后续实例发送 `platform.activate` 后退出 |
-| 托盘 | Flutter 插件（`tray_manager` + `window_manager`） | 图标 `assets/branding/tray_icon.png`（32×32 PNG）；Windows 只接受 PNG，且右键菜单必须在代码里显式 `setContextMenu`，否则不显示；不经 C# |
+| 托盘 | Flutter 插件（`tray_manager`） | 图标 `assets/branding/tray_icon.png`（32×32 PNG）；Windows 只接受 PNG，且右键菜单必须在代码里显式 `setContextMenu`，否则不显示；不经 C# |
 | 深链 | C++ 注册协议 | 只接受白名单动作（导入/启动/登录回调） |
 | 文件关联 | C++ 注册 | `.mrpack`/zip 导入；不自动执行 |
 | 开机自启 | C++ | 注册表/LaunchAgent/.desktop |
-| 窗口 | Flutter 插件 + C++ 平台调用 | 无边框、Mica/Acrylic、DPI |
+| 窗口 | C++ 核心（`system.window.*`） | 三档装饰、显示/隐藏、最小化/最大化/全屏、几何、拖动/缩放与关闭拦截；Dart 只经 `CoreClient` 调用，C# 不参与 |
 | 打开路径/URL | C++ | `system.openUrl` 只允许 `https` 白名单；`system.openPath` 只接受已存在、绝对路径的目录，用于打开数据目录/实例目录；`system.revealPath` 进一步走系统文件管理器定位 API（Linux `org.freedesktop.FileManager1.ShowItems`，回退 XDG Portal；Windows Explorer；macOS Finder），`file:` 只用于目录定位，不作为可执行入口 |
 | 通知 | C++/系统 API | 下载完成、崩溃、更新 |
 | 专注模式 | C++/系统 API | 游戏运行时 `system.focusMode` 阻止空闲休眠/锁屏；退出或失败释放，不影响启动 |
 
-- 托盘与窗口是 Flutter 进程内能力：托盘菜单、显示/隐藏窗口与关闭行为都由 Dart 处理，不经过 C#，也不新增 ABI 方法；C++ 只保留单实例、深链、文件关联与更新。
+- 托盘是 Flutter 进程内能力：托盘菜单与显示/隐藏请求都由 Dart 发起；窗口控制归 C++ 核心，`system.window.*` 覆盖装饰、显示/隐藏、最小化/最大化/全屏、几何与拖动/缩放，Dart 经 `CoreClient` 调用，不经过 C#，也不新增 ABI 导出函数。默认装饰为 `borderless`（与 Mvsync 一致），`system`/`caption` 由设置显式选择。
 - 单实例在 `runApp` 前判定：`platform.singleInstance` 返回 `primary:true` 时 C++ 启动监听；返回 `primary:false` 的进程只转发激活并退出，不显示第二个窗口、不创建托盘或 widget tree（探测用的 core 在退出前关闭）。监听线程只发布 `platform.activate` 域事件，由 Dart 显示/聚焦已有窗口（含托盘隐藏与最小化），不使用定时轮询。
 - 关闭窗口默认退出；开启「关闭窗口时最小化到托盘」（`shared_preferences` 的 `ui.closeToTray`，默认 false）后只隐藏窗口，下载/后台任务继续；托盘菜单提供「显示主窗口」「退出」。
-- Windows 退出先 `setPreventClose(false)` 再 `close()`，让 `WM_DESTROY` 先销毁 Flutter controller；`window_manager.destroy()` 会先投递 `WM_QUIT`，runner 随后在窗口仍存活时销毁 controller，曾导致关闭时“未响应”。
+- 关闭窗口（标题栏按钮 / Alt+F4 / ⌘Q）由原生后端拦截并发布 `system.window.close` 域事件，Dart 决定隐藏到托盘还是退出；退出路径先停止窗口观察，再 `exit(0)`，不销毁 GTK/Win32/AppKit 窗口。Flutter Linux 嵌入层在窗口销毁时存在 `FlView` 隐式视图拆除竞态，直接退出把窗口交给操作系统回收，避免退出卡死。
 - 启动后隐藏启动器（`ui.hideAfterLaunch`，默认 false）只在托盘图标可用时隐藏；没有托盘入口时保持窗口可见，避免用户无法恢复。游戏退出后退出启动器（`ui.quitAfterGameExit`，默认 false）通过 `launch.log.tail` 的完成信号触发，不使用 `Timer.periodic`；模块的 6 小时 follow 上限结束后会查询 `running` 并继续 follow，避免长时游戏被误判为退出。
 
 ### 5.15 错误映射
@@ -1684,7 +1684,6 @@ void _drain() {
 
 | 插件 | 用途 | 备注 |
 |---|---|---|
-| `window_manager` | 窗口尺寸/位置/无边框、关闭拦截 | 平台差异集中 |
 | `tray_manager` | 系统托盘图标与右键菜单 | Windows 只接受 PNG；菜单必须显式 `setContextMenu` |
 | `file_selector` | 文件/目录选择 | 官方 |
 | `desktop_drop` | 拖拽导入 | `.mrpack`/zip |
@@ -1692,13 +1691,13 @@ void _drain() {
 | `webview_*`（按需） | Mod 描述/OAuth 回调 | 仅展示/回调；域名白名单、独立 Cookie；不承载业务 API |
 | `shared_preferences`（可选） | 轻量 UI 偏好 | 业务配置走核心 |
 
-- 托盘与窗口归 Flutter（`tray_manager`/`window_manager`），单实例/文件关联/更新放 C++；托盘与窗口操作不经过 C#。
+- 托盘归 Flutter（`tray_manager`），窗口控制归 C++（`system.window.*`），单实例/文件关联/更新放 C++；这些操作都不经过 C#。
 - 插件升级与 Flutter 大版本绑定；升级前跑 PoC 清单（`01` §6）。
 
 **托盘与关闭行为**
 
 - 托盘图标固定为 `assets/branding/tray_icon.png`（32×32 PNG）。Windows 托盘只接受 PNG（不要传 ICO 或其它格式），且右键菜单不会自动出现，必须在 Dart 里显式 `setContextMenu`，否则 Windows 上只有图标、没有菜单。
-- 关闭窗口默认退出应用；开启「关闭窗口时最小化到托盘」（`shared_preferences` 的 `ui.closeToTray`，默认 false）后，点关闭只隐藏窗口，下载与后台任务继续。
+- 关闭窗口默认退出应用；开启「关闭窗口时最小化到托盘」（`shared_preferences` 的 `ui.closeToTray`，默认 false）后，点关闭只隐藏窗口，下载与后台任务继续。原生关闭先由 C++ 拦截并转为 `system.window.close` 事件，Dart 再决定隐藏或退出。
 - 托盘菜单固定为「显示主窗口」「退出」；「退出」走正常收尾流程，不绕过核心任务取消。
 - 启动后隐藏（`ui.hideAfterLaunch`）与游戏退出后退出（`ui.quitAfterGameExit`）是 UI 偏好，不进 C#/SQLite。隐藏需要托盘入口，否则保持可见；退出由 `launch.log.tail` 的完成信号驱动，follow 上限（6 小时）后会复核 `running`，不确定时保持启动器运行。
 - 托盘/窗口状态不进 C#、不进 SQLite；隐藏窗口不影响任务生命周期。
@@ -2432,7 +2431,12 @@ public interface IDownloadProvider {
 | `system.status.unwatch` | C++ | 停止采样线程并 join |
 | `system.gpu` | C++ | 显示适配器快照：`platform`、`gpus[]`（`vendor`/`name`/`discrete`/`driverLoaded`）、`primaryVendor`、`hybrid`；Linux 读 `/sys/class/drm`，Windows 走 `EnumDisplayDevicesW`，macOS 返回空列表（系统自行切换）；进程内缓存，不做轮询 |
 | `system.elevation` | C++ | 超级用户探测：Linux/其它 POSIX 与 macOS 读 `geteuid()`（sudo/root 登录均为 0，macOS 无 Win32 式令牌提权），Windows 读令牌 `TokenElevation`（UAC 未提权的管理员返回 0）；返回 `elevated` 与 `kind`（`root`/`administrator`）。仅探测；启动拒绝与确认按钮在 Dart 启动门完成 |
-| `wiki.feed` | C# | Wiki 页社区流：Mojang 官方新闻、Java 版本补丁说明、Minecraft Wiki 最近编辑；逐源独立失败 + 5 分钟缓存 |
+| `system.window.state` | C++ | 同步返回窗口快照：`minimized`/`focused`/`maximized`/`fullscreen`/`hidden`/`geometryKnown` 与逻辑像素 `x`/`y`/`width`/`height`；无后端时返回默认快照 |
+| `system.window.watch` / `unwatch` | C++ | 启动/停止原生窗口观察并拦截关闭请求；`watch` 返回 `available`、`watching`、`backend`；状态变化推送 `system.window`，关闭推送 `system.window.close`（`reason` 为 `close`/`quit`）；幂等 |
+| `system.window.show` / `hide` / `minimize` / `restore` / `activate` | C++ | 显示、隐藏、最小化、恢复与聚焦主窗口；返回 `applied`，旧核心或无后端时为 `false` |
+| `system.window.setMaximized` / `setFullscreen` / `setSize` / `setMinSize` / `setPosition` / `center` | C++ | 窗口状态与几何；尺寸/位置越界或非正数返回 `E_INVALID`，逻辑像素由平台后端换算 DPI |
+| `system.window.setDecor` / `startDrag` / `startResize` / `requestClose` | C++ | 三档装饰（`system`/`caption`/`borderless`）、原生拖动/缩放与主动关闭请求；未知装饰或边缘返回 `E_INVALID` |
+| `wiki.feed` | C# | Wiki 页社区流：Mojang 官方新闻、Java 版本补丁说明、Minecraft Wiki 最近编辑；逐源独立失败 + 5 分钟缓存；外链查询串与 fragment 中的 `OCID=` 启动器跟踪参数会被剥离 |
 | `system.diagnostics` | C++/C# | 生成诊断包 |
 | `system.trash` | C++ | 把文件/目录移动到系统回收站（核心自有方法）：参数 `{"path":"/absolute/path"}`，返回 `{"path","trashed","backend"}`；只接受绝对路径且非文件系统根，Linux freedesktop Trash、macOS `trashItemAtURL`、Windows `SHFileOperationW`+`FOF_ALLOWUNDO`；不可用时返回 `trashed:false` |
 | `system.openPath` | C++ | 打开本地目录（核心自有方法，不经 C#）：参数 `{"path":"/absolute/dir"}`，返回 `{"opened":bool}`；只接受已存在、绝对路径的目录，文件/不存在/非绝对路径返回 `E_INVALID`（`system.openPath requires an absolute existing directory`）；Linux 走 XDG Portal OpenURI 的 `file:` URI，Windows `ShellExecute`，macOS `NSWorkspace`，无实现返回 `opened:false` |
@@ -2549,7 +2553,10 @@ public interface IDownloadProvider {
 | `crash.exportDiagnostics` | C# | 诊断包 |
 | `platform.singleInstance` | C++ | 单实例仲裁：返回 `{"primary":bool,"signaled":bool}`；首实例启动每用户监听，后续实例发送激活后退出，首实例收到 `platform.activate` 域事件 |
 | `platform.tray` | Flutter（非 ABI） | 托盘菜单由 Flutter `tray_manager` 直接提供，不经过 C#/ABI；Windows 只接受 PNG 图标，右键菜单需显式 `setContextMenu` |
-| `platform.window` | Flutter（非 ABI） | 窗口显示/隐藏与关闭行为由 `window_manager` 负责，不经过 C# |
+| `system.window.watch` / `unwatch` / `state` | C++ | 启动/停止窗口观察并返回原生快照；关闭请求与状态变更以域事件 `system.window.close`、`system.window` 推送 |
+| `system.window.show` / `hide` / `minimize` / `restore` / `activate` | C++ | 显示、隐藏、最小化、恢复与聚焦主窗口 |
+| `system.window.setMaximized` / `setFullscreen` / `setSize` / `setMinSize` / `setPosition` / `center` | C++ | 窗口状态与逻辑像素几何；原生后端负责 DPI 换算 |
+| `system.window.setDecor` / `startDrag` / `startResize` / `requestClose` | C++ | 三档装饰、原生拖动/缩放与关闭请求；无后端时返回 `applied:false` |
 | `platform.revealPath` | C++ | 文件管理器定位 |
 
 ### 13.7 Envelope 与错误

@@ -2,6 +2,8 @@ import 'package:archoera_cx/app/app.dart';
 import 'package:archoera_cx/app/shell.dart';
 import 'package:archoera_cx/render/dissolve_mask.dart';
 import 'package:archoera_cx/stores/providers.dart';
+import 'package:archoera_cx/theme/tokens.dart';
+import 'package:archoera_cx/widgets/common/app_section.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -87,5 +89,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(AppDissolveMask), findsNothing);
     expect(find.text('Java runtimes'), findsOneWidget);
+  });
+
+  testWidgets('about description aligns with the card content', (tester) async {
+    await pumpSettings(tester, const Size(1440, 900));
+
+    await tester.tap(find.widgetWithText(ListTile, 'About'));
+    await tester.pumpAndSettle();
+
+    final description = find.text(
+      'Version, runtime, licenses and community links.',
+    );
+    expect(description, findsOneWidget);
+    final card = find
+        .ancestor(of: description, matching: find.byType(AppSection))
+        .first;
+    // A non-stretched card column used to centre this single Text in the
+    // middle of the card instead of starting at its content edge.
+    expect(
+      tester.getTopLeft(description).dx,
+      closeTo(tester.getTopLeft(card).dx + AppSpacing.xs, 1),
+    );
   });
 }

@@ -1,8 +1,32 @@
+import 'dart:math' as math;
+
 import 'package:archoera_cx/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+double _contrast(Color foreground, Color background) {
+  final a = foreground.computeLuminance();
+  final b = background.computeLuminance();
+  return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+}
+
 void main() {
+  test('tertiary text meets AA on every neutral surface', () {
+    for (final tokens in [AppTokens.light, AppTokens.dark]) {
+      for (final surface in [
+        tokens.bg,
+        tokens.surface1,
+        tokens.surface2,
+        tokens.surface3,
+      ]) {
+        expect(
+          _contrast(tokens.textTertiary, surface),
+          greaterThanOrEqualTo(4.5),
+          reason: 'helper text on ${surface.toARGB32().toRadixString(16)}',
+        );
+      }
+    }
+  });
   test('image mode swaps the hover plate for a light wash', () {
     final solid = AppTokens.dark.withAccent(
       AppTokens.brandAccent,

@@ -8,14 +8,13 @@ import '../stores/locale.dart';
 import '../stores/providers.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common/toast.dart';
+import 'window_decor.dart';
 
-class ArchoeraApp extends ConsumerWidget
-{
+class ArchoeraApp extends ConsumerWidget {
   const ArchoeraApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref)
-  {
+  Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     final locale = ref.watch(localeProvider);
     final appearance = ref.watch(appearanceProvider);
@@ -36,8 +35,7 @@ class ArchoeraApp extends ConsumerWidget
         ? (systemDark ? ThemeMode.dark : ThemeMode.light)
         : appearance.themeMode;
     final globalTint = appearance.globalTint || imageBackground;
-    final density = switch (appearance.density)
-    {
+    final density = switch (appearance.density) {
       UiDensity.compact => VisualDensity.compact,
       UiDensity.standard => VisualDensity.standard,
       UiDensity.comfortable => const VisualDensity(horizontal: 1, vertical: 1),
@@ -65,7 +63,9 @@ class ArchoeraApp extends ConsumerWidget
       // interactive panels; loading them above the router keeps a single
       // compiled copy and lets every consumer degrade to its plain fallback.
       builder: (context, child) => AppShaderScope(
-        child: ToastOverlay(child: child ?? const SizedBox.shrink()),
+        child: DesktopWindowFrame(
+          child: ToastOverlay(child: child ?? const SizedBox.shrink()),
+        ),
       ),
       locale: locale,
       // material_ui ships its own GlobalMaterialLocalizations; the deprecated

@@ -196,6 +196,10 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('nav-/download')));
     await tester.pumpAndSettle();
     expect(find.text('Game versions'), findsOneWidget);
+    // A page-level failure is an empty/error state with a recovery action, not
+    // a bare red line.
+    expect(find.text('Could not load versions.'), findsOneWidget);
+    expect(find.text('Retry'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byKey(const ValueKey('nav-/accounts')));
@@ -324,7 +328,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(AppIcons.completed));
+    await tester.tap(find.byIcon(AppIcons.list));
     await tester.pumpAndSettle();
 
     expect(find.text('Tasks'), findsOneWidget);

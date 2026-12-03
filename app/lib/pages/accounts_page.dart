@@ -104,7 +104,7 @@ class AccountsPage extends ConsumerWidget {
         builder: (context, constraints) {
           // On a fullscreen window the hero alone leaves the right half empty;
           // place the account list beside it instead of underneath.
-          if (panel == null || constraints.maxWidth < 1400) {
+          if (panel == null || constraints.maxWidth < 1200) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

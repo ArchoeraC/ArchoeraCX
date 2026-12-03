@@ -10,6 +10,8 @@ import 'app/elevation_gate.dart';
 import 'app/licenses.dart';
 import 'app/router.dart';
 import 'app/single_instance.dart';
+import 'stores/appearance.dart';
+import 'utils/window_resize.dart';
 import 'services/core/core_client.dart';
 import 'stores/onboarding.dart';
 import 'stores/preferences.dart';
@@ -38,6 +40,26 @@ Future<void> main() async {
   // bumps the consent version must ask again before the shell appears.
   final firstRun = await needsOnboarding();
   final startPage = firstRun ? null : await readStartPagePreference();
+
+  // Install close interception before the runner shows the window: from here
+  // on the native close button reports to Dart (tray hide / quit) instead of
+  // destroying the GTK/Win32/AppKit window. Start the watcher first so the
+  // minimum size and saved decoration are applied to the real window instead
+  // of being dropped while the backend is still resolving it.
+  WindowDecorMode? startupDecor;
+  if (primary != null) {
+    startupDecor = await readWindowDecorPreference();
+    try {
+      final status = await primary.startWindowEvents();
+      if (status.watching) {
+        await primary.setWindowMinSize(windowMinWidth, windowMinHeight);
+        await primary.setWindowDecor(startupDecor);
+      }
+    } catch (error, stackTrace) {
+      // An older core without system.window keeps the native runner window.
+      debugPrint('window setup failed: $error\n$stackTrace');
+    }
+  }
   runApp(
     ProviderScope(
       overrides: [
@@ -46,6 +68,8 @@ Future<void> main() async {
             ref.onDispose(primary.close);
             return primary;
           }),
+        if (startupDecor != null)
+          windowDecorBootstrapProvider.overrideWithValue(startupDecor),
         if (firstRun)
           routerProvider.overrideWithValue(
             buildAppRouter(initialLocation: '/welcome'),
@@ -61,7 +85,7 @@ Future<void> main() async {
 
   // Tray icon and close-to-tray handling are optional desktop extras; the
   // integration swallows its own failures so startup never depends on them.
-  unawaited(setupDesktopIntegration());
+  unawaited(setupDesktopIntegration(primary));
 }
 
 /// Shows the superuser refusal gate when the native probe reports root/admin.

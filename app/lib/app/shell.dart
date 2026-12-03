@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
@@ -18,6 +19,8 @@ import '../services/core/launch/launch_action.dart';
 import '../stores/appearance.dart';
 import '../stores/diagnostics.dart';
 import '../stores/instances.dart';
+import '../stores/window.dart';
+import '../services/core/window/window.dart';
 import '../theme/icons/app_icons.dart';
 import '../theme/tokens.dart';
 import '../widgets/accounts/account_avatar.dart';
@@ -25,12 +28,13 @@ import '../widgets/common/task_center_button.dart';
 import '../widgets/common/toast.dart';
 import '../widgets/instances/crash_report_dialog.dart';
 import '../widgets/layout/app_background.dart';
+import '../widgets/layout/window_controls.dart';
+import '../widgets/layout/window_frame.dart';
 
 part 'shell/page_transition.dart';
 part 'shell/command_bar.dart';
 
-class AppShell extends ConsumerStatefulWidget
-{
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
   final StatefulNavigationShell navigationShell;
 
@@ -45,8 +49,7 @@ typedef OpenAppBranch = void Function(int index);
 ///
 /// Pages pass these values to [openAppBranch] (and the shell keeps its
 /// destinations in sync) so adding a branch only moves its siblings here.
-abstract final class AppBranch
-{
+abstract final class AppBranch {
   static const int dashboard = 0;
   static const int instances = 1;
   static const int stats = 2;
@@ -61,8 +64,7 @@ abstract final class AppBranch
 /// Pages live under the branch navigator, so they can reach this scope with
 /// [maybeOf]. Calling [open] runs the same snapshot transition as the command
 /// bar; a plain `context.go` would swap the indexed stack instantly.
-class AppBranchScope extends InheritedWidget
-{
+class AppBranchScope extends InheritedWidget {
   const AppBranchScope({
     super.key,
     required this.index,
@@ -88,8 +90,7 @@ class AppBranchScope extends InheritedWidget
 ///
 /// [fallbackPath] keeps standalone pages (tests, previews) working when the
 /// widget tree has no [AppShell] ancestor.
-void openAppBranch(BuildContext context, int index, {String? fallbackPath})
-{
+void openAppBranch(BuildContext context, int index, {String? fallbackPath}) {
   final scope = AppBranchScope.maybeOf(context);
   if (scope != null) {
     scope.open(index);
@@ -98,8 +99,7 @@ void openAppBranch(BuildContext context, int index, {String? fallbackPath})
   if (fallbackPath != null) context.go(fallbackPath);
 }
 
-class _AppShellState extends ConsumerState<AppShell>
-{
+class _AppShellState extends ConsumerState<AppShell> {
   final GlobalKey _pageKey = GlobalKey();
 
   /// Cover captured for the next branch switch.
@@ -112,8 +112,7 @@ class _AppShellState extends ConsumerState<AppShell>
   _PageTransitionMode _mode = _PageTransitionMode.cover;
 
   @override
-  void dispose()
-  {
+  void dispose() {
     _coverImage?.dispose();
     _coverImage = null;
     super.dispose();
@@ -126,26 +125,25 @@ class _AppShellState extends ConsumerState<AppShell>
   /// `toImage` call stalled the UI thread for a full frame on high-DPI or
   /// software-rendered machines, which was the most visible GPU cost of every
   /// branch switch.
-  ui.Image? _capturePage()
-  {
+  ui.Image? _capturePage() {
     final boundary = _pageKey.currentContext?.findRenderObject();
     if (boundary is! RenderRepaintBoundary) return null;
     // A boundary that still needs paint has no layer to snapshot yet; skipping
     // the transition is cheaper than forcing a synchronous repaint.
     if (boundary.debugNeedsPaint) return null;
     try {
-      return boundary.toImageSync(pixelRatio: MediaQuery.devicePixelRatioOf(context));
+      return boundary.toImageSync(
+        pixelRatio: MediaQuery.devicePixelRatioOf(context),
+      );
     } catch (_) {
       return null;
     }
   }
 
-  void _selectBranch(int index)
-  {
+  void _selectBranch(int index) {
     final navigationShell = widget.navigationShell;
     final current = navigationShell.currentIndex;
-    if (index == current)
-    {
+    if (index == current) {
       navigationShell.goBranch(index, initialLocation: true);
       return;
     }
@@ -154,8 +152,7 @@ class _AppShellState extends ConsumerState<AppShell>
     // other branches swap like consecutive slides: the snapshot keeps moving
     // in the same direction as the incoming page instead of being covered.
     final image = _capturePage();
-    if (!mounted)
-    {
+    if (!mounted) {
       image?.dispose();
       return;
     }
@@ -167,8 +164,7 @@ class _AppShellState extends ConsumerState<AppShell>
         : index == AppBranch.dashboard
         ? _PageTransitionMode.retract
         : _PageTransitionMode.lift;
-    setState(()
-    {
+    setState(() {
       _coverImage = image;
       _mode = mode;
     });
@@ -181,19 +177,15 @@ class _AppShellState extends ConsumerState<AppShell>
   /// Ownership moves to [_PageTransition], which disposes it exactly once; the
   /// field is cleared without `setState` because this runs while the
   /// transition builds and the snapshot it needs is already in hand.
-  void _adoptCover(ui.Image image)
-  {
+  void _adoptCover(ui.Image image) {
     if (identical(_coverImage, image)) _coverImage = null;
   }
 
   @override
-  Widget build(BuildContext context)
-  {
-    ref.listen(pendingCrashReportProvider, (previous, next)
-    {
+  Widget build(BuildContext context) {
+    ref.listen(pendingCrashReportProvider, (previous, next) {
       if (next == null || identical(previous, next)) return;
-      WidgetsBinding.instance.addPostFrameCallback((_)
-      {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         ref.read(pendingCrashReportProvider.notifier).clear();
         showCrashReportDialog(context, next);
@@ -313,10 +305,8 @@ class _AppShellState extends ConsumerState<AppShell>
               onSelected: _selectBranch,
               onAccount: () => _selectBranch(AppBranch.accounts),
               onChooseInstance: () => _selectBranch(AppBranch.instances),
-              onLaunch: ()
-              {
-                if (selectedInstance == null)
-                {
+              onLaunch: () {
+                if (selectedInstance == null) {
                   _selectBranch(AppBranch.instances);
                   return;
                 }
@@ -338,8 +328,7 @@ class _AppShellState extends ConsumerState<AppShell>
 /// [branchIndex] is the `StatefulShellBranch` index, not the position in the
 /// rendered row: the download branch can be hidden by policy while the indexes
 /// of the remaining branches stay stable.
-class AppDestination
-{
+class AppDestination {
   const AppDestination({
     required this.path,
     required this.branchIndex,
@@ -355,18 +344,55 @@ class AppDestination
   final IconData selectedIcon;
 }
 
-class _TopBar extends StatelessWidget
-{
+class _TopBar extends ConsumerWidget {
   const _TopBar({required this.l10n, required this.contentMaxWidth});
 
   final AppLocalizations l10n;
   final double contentMaxWidth;
 
   @override
-  Widget build(BuildContext context)
-  {
+  Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
     final textTheme = Theme.of(context).textTheme;
+    final decor = ref.watch(
+      appearanceProvider.select((appearance) => appearance.windowDecor),
+    );
+    final customFrame =
+        ref.watch(windowControlAvailableProvider) &&
+        decor != WindowDecorMode.system;
+    // Caption mode renders its own 32 px strip above the shell (see
+    // DesktopWindowFrame); only borderless mode merges the buttons into this
+    // top bar. macOS caption keeps the native traffic lights.
+    final showControls = customFrame && decor == WindowDecorMode.borderless;
+
+    final brand = <Widget>[
+      ClipRRect(
+        borderRadius: BorderRadius.circular(tokens.radiusS),
+        child: Image.asset(
+          'assets/branding/archoera_icon_256.png',
+          width: 30,
+          height: 30,
+          fit: BoxFit.cover,
+          filterQuality: FilterQuality.medium,
+        ),
+      ),
+      const SizedBox(width: AppSpacing.xs),
+      Text(
+        l10n.appName,
+        // Brand text follows the theme accent so the shell picks up
+        // custom/system accent colors instead of a fixed foreground.
+        style: textTheme.titleSmall?.copyWith(
+          color: tokens.accent,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ];
+
+    final left = customFrame
+        ? Expanded(
+            child: WindowMoveArea(child: Row(children: brand)),
+          )
+        : Expanded(child: Row(children: [...brand, const Spacer()]));
 
     return Container(
       height: AppLayout.titleBarHeight,
@@ -374,39 +400,44 @@ class _TopBar extends StatelessWidget
       // strip: same background as the page and no hairline under it, so the
       // brand and the task button appear to float on the content.
       decoration: BoxDecoration(color: tokens.bg),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: contentMaxWidth),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(tokens.radiusS),
-                  child: Image.asset(
-                    'assets/branding/archoera_icon_256.png',
-                    width: 30,
-                    height: 30,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.medium,
-                  ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: contentMaxWidth),
+              child: Padding(
+                padding: EdgeInsets.only(
+                  left: AppSpacing.xl,
+                  // In borderless mode the task button moves into the pinned
+                  // right cluster; only the brand remains in the content row.
+                  right: showControls ? 0 : AppSpacing.xl,
                 ),
-                const SizedBox(width: AppSpacing.xs),
-                Text(
-                  l10n.appName,
-                  // Brand text follows the theme accent so the shell picks up
-                  // custom/system accent colors instead of a fixed foreground.
-                  style: textTheme.titleSmall?.copyWith(
-                    color: tokens.accent,
-                    fontWeight: FontWeight.w600,
-                  ),
+                child: Row(
+                  children: [left, if (!showControls) const TaskCenterButton()],
                 ),
-                const Spacer(),
-                const TaskCenterButton(),
-              ],
+              ),
             ),
           ),
-        ),
+          if (showControls)
+            // Task center + caption buttons form one cluster pinned to the
+            // runner window. Keeping it outside the content max width avoids
+            // the hard 2880 px cap pushing the menu inward on wide screens.
+            const Positioned(
+              top: 0,
+              right: AppSpacing.sm,
+              bottom: 0,
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TaskCenterButton(),
+                    WindowControls(withDivider: true),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -63,6 +63,7 @@ CORE_SOURCES=(
   system/core_actions.cpp
   appearance/core_appearance.cpp
   instance/core_instance.cpp
+  window/core_window.cpp
   system/platform_system_common.cpp
   system/platform_status_common.cpp
   system/platform_gpu_stub.cpp
@@ -70,6 +71,7 @@ CORE_SOURCES=(
   system/platform_system_macos.mm
   system/platform_status_macos.cpp
   instance/platform_instance_posix.cpp
+  window/platform_window_macos.mm
 )
 INCLUDES=(-I "${APP}/contracts/abi" -I "${APP}/contracts/module" -I "${CORE_SRC}")
 

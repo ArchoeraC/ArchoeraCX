@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../render/image_luminance.dart';
 import '../services/core/core_event.dart';
 import '../services/core/system/system_appearance.dart';
+import '../services/core/window/window.dart';
 import '../theme/tokens.dart';
 import 'providers.dart';
 
@@ -24,6 +25,28 @@ enum UiDensity { compact, standard, comfortable }
 /// valid path exists [AppearanceSettings.hasImageBackground] reports false and
 /// the UI falls back to the solid canvas, matching the reference apps.
 enum AppearanceStyle { solid, image }
+
+/// Key for the persisted window decoration mode.
+const windowDecorPreferenceKey = 'ui.windowDecor';
+
+/// Decoration read in `main()` before the first frame.
+///
+/// SharedPreferences restores asynchronously inside [AppearanceController], so
+/// without this bootstrap the shell would render the built-in default for a
+/// frame and could even re-apply it to the native window while a different
+/// stored mode is still loading.
+final windowDecorBootstrapProvider = Provider<WindowDecorMode?>((ref) => null);
+
+/// Reads the startup decoration before the widget tree exists, so the runner
+/// does not show a native title bar for a frame when the user chose otherwise.
+Future<WindowDecorMode> readWindowDecorPreference() async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return WindowDecorMode.fromWire(prefs.getString(windowDecorPreferenceKey));
+  } catch (_) {
+    return WindowDecorMode.borderless;
+  }
+}
 
 /// Presentation preferences owned by the UI (not business state).
 ///
@@ -45,6 +68,7 @@ class AppearanceSettings {
     this.backgroundDim = 0.4,
     this.backgroundScale = 1.2,
     this.backgroundLuminance,
+    this.windowDecor = WindowDecorMode.borderless,
   });
 
   final ThemeMode themeMode;
@@ -72,6 +96,12 @@ class AppearanceSettings {
   /// Cached in `shared_preferences` so the scrim floor is right on the first
   /// frame after a restart; it is re-sampled from the file in the background.
   final double? backgroundLuminance;
+
+  /// How the desktop window is decorated. Borderless is the default, matching
+  /// Mvsync: the runner frame is removed and the shell top bar owns the window
+  /// buttons. `system` restores the native title bar; `caption` keeps the
+  /// native frame with a separate 32 px title strip.
+  final WindowDecorMode windowDecor;
 
   /// Smallest scrim that still keeps the canvas text readable on this image.
   double get backgroundDimFloor => wallpaperDimFloor(backgroundLuminance);
@@ -106,6 +136,7 @@ class AppearanceSettings {
     double? backgroundDim,
     double? backgroundScale,
     double? backgroundLuminance,
+    WindowDecorMode? windowDecor,
     bool clearBackgroundLuminance = false,
   }) {
     return AppearanceSettings(
@@ -125,6 +156,7 @@ class AppearanceSettings {
       backgroundLuminance: clearBackgroundLuminance
           ? null
           : (backgroundLuminance ?? this.backgroundLuminance),
+      windowDecor: windowDecor ?? this.windowDecor,
     );
   }
 }
@@ -176,7 +208,10 @@ final class AppearanceController extends Notifier<AppearanceSettings> {
   @override
   AppearanceSettings build() {
     unawaited(_restore());
-    return const AppearanceSettings();
+    return AppearanceSettings(
+      windowDecor:
+          ref.read(windowDecorBootstrapProvider) ?? WindowDecorMode.borderless,
+    );
   }
 
   Future<void> _restore() async {
@@ -198,6 +233,9 @@ final class AppearanceController extends Notifier<AppearanceSettings> {
           ? AppTokens.brandAccent
           : Color(colorValue);
       final imagePath = prefs.getString(_backgroundImageKey);
+      final windowDecor = WindowDecorMode.fromWire(
+        prefs.getString(windowDecorPreferenceKey),
+      );
       final cachedLuminance = prefs.getDouble(_backgroundLuminanceKey);
       if (!ref.mounted) return;
       state = AppearanceSettings(
@@ -233,6 +271,7 @@ final class AppearanceController extends Notifier<AppearanceSettings> {
           2,
         )).toDouble(),
         backgroundLuminance: cachedLuminance?.clamp(0.0, 1.0).toDouble(),
+        windowDecor: windowDecor,
       );
       final image = state.backgroundImage;
       if (image != null) unawaited(_sampleLuminance(image));
@@ -281,6 +320,11 @@ final class AppearanceController extends Notifier<AppearanceSettings> {
       UiDensity.standard => 'standard',
       UiDensity.comfortable => 'comfortable',
     });
+  }
+
+  Future<void> setWindowDecor(WindowDecorMode mode) async {
+    state = state.copyWith(windowDecor: mode);
+    await _write(windowDecorPreferenceKey, mode.wireName);
   }
 
   Future<void> setAppearanceStyle(AppearanceStyle style) async {
@@ -388,6 +432,7 @@ final class AppearanceController extends Notifier<AppearanceSettings> {
       await prefs.remove(_backgroundDimKey);
       await prefs.remove(_backgroundScaleKey);
       await prefs.remove(_backgroundLuminanceKey);
+      await prefs.remove(windowDecorPreferenceKey);
     } catch (_) {
       // The in-memory defaults still apply for this session.
     }

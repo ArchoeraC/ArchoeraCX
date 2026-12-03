@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archoera_cx/app/app.dart';
+import 'package:archoera_cx/services/core/window/window.dart';
 import 'package:archoera_cx/stores/appearance.dart';
 import 'package:archoera_cx/stores/providers.dart';
 import 'package:archoera_cx/widgets/common/app_slider.dart';
@@ -48,6 +49,18 @@ Future<ProviderContainer> pumpSettings(
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('startup decoration reader defaults to borderless', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    expect(await readWindowDecorPreference(), WindowDecorMode.borderless);
+
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'ui.windowDecor': 'system',
+    });
+    expect(await readWindowDecorPreference(), WindowDecorMode.system);
+  });
+
   testWidgets('appearance section groups options without inner tabs', (
     tester,
   ) async {
@@ -98,6 +111,10 @@ void main() {
 
     expect(container.read(appearanceProvider).themeMode, ThemeMode.dark);
     expect(container.read(appearanceProvider).accentMode, AccentMode.system);
+    expect(
+      container.read(appearanceProvider).windowDecor,
+      WindowDecorMode.borderless,
+    );
     expect(tester.takeException(), isNull);
 
     // Let the confirmation toast expire before the test ends.
@@ -243,6 +260,43 @@ void main() {
     final sampler = container.read(wallpaperLuminanceProvider);
     expect(await tester.runAsync(() => sampler(image.path)), isNull);
     expect(container.read(appearanceProvider).backgroundDimFloor, 0.3);
+  });
+
+  testWidgets('window decoration choice persists', (tester) async {
+    final container = await pumpSettings(tester);
+
+    expect(
+      container.read(appearanceProvider).windowDecor,
+      WindowDecorMode.borderless,
+    );
+
+    await tester.ensureVisible(find.text('In-app title bar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('In-app title bar'));
+    await tester.pumpAndSettle();
+
+    expect(
+      container.read(appearanceProvider).windowDecor,
+      WindowDecorMode.caption,
+    );
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(windowDecorPreferenceKey), 'caption');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('stored native decoration is restored on startup', (
+    tester,
+  ) async {
+    final container = await pumpSettings(
+      tester,
+      preferences: <String, Object>{'ui.windowDecor': 'system'},
+    );
+
+    expect(
+      container.read(appearanceProvider).windowDecor,
+      WindowDecorMode.system,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('appearance options fit a narrow window', (tester) async {

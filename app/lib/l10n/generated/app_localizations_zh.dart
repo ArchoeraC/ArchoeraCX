@@ -830,7 +830,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsTitle => '设置';
 
   @override
-  String get settingsSubtitle => '外观、存储、Java 与关于。';
+  String get settingsSubtitle => '调整外观、启动行为与本地数据。';
 
   @override
   String get settingsGeneral => '通用';
@@ -2405,6 +2405,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsDensityComfortable => '宽松';
+
+  @override
+  String get settingsWindowDecor => '窗口装饰方案';
+
+  @override
+  String get settingsWindowDecorDesc => '默认无边框，由启动器接管窗口按钮；也可以切回系统原生标题栏或自绘标题栏。';
+
+  @override
+  String get settingsWindowDecorSystem => '系统原生';
+
+  @override
+  String get settingsWindowDecorCaption => '自绘标题栏';
+
+  @override
+  String get settingsWindowDecorBorderless => '无边框';
+
+  @override
+  String get windowMinimize => '最小化';
+
+  @override
+  String get windowMaximize => '最大化';
+
+  @override
+  String get windowRestore => '还原';
+
+  @override
+  String get windowClose => '关闭窗口';
 
   @override
   String get settingsThemeMode => '颜色模式';

@@ -269,4 +269,7 @@ abstract final class AppIconData {
 
   /// `bell`
   static const IconData bell = IconData(0xea35, fontFamily: fontFamily);
+
+  /// `square`
+  static const IconData square = IconData(0xeb2c, fontFamily: fontFamily);
 }

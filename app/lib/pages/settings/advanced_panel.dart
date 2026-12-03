@@ -161,21 +161,14 @@ class _AdvancedSettingsPanelState
           _PerformanceSettingsPanel(settings: settings),
         ],
         const SizedBox(height: AppSpacing.lg),
-        Text(
-          l10n.settingsSectionJavaMemory,
-          style: textTheme.labelSmall?.copyWith(
-            color: tokens.textSecondary,
-            letterSpacing: 1.2,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        _SettingsCard(
+        _SettingsGroup(
+          title: l10n.settingsSectionJavaMemory,
           children: [
             _SettingRow(
               icon: AppIcons.java,
               title: l10n.javaPageManage,
               subtitle: l10n.javaPageManageHint,
+              chevron: true,
               onTap: () => context.go('/settings/java'),
             ),
           ],

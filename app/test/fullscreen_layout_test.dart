@@ -29,7 +29,9 @@ void main() {
 
     final headerX = tester
         .getTopLeft(
-          find.text('Isolated game directories with shared libraries and assets.'),
+          find.text(
+            'Isolated game directories with shared libraries and assets.',
+          ),
         )
         .dx;
     // Full-bleed content: only the shell padding (32 px) separates it from the
@@ -57,6 +59,20 @@ void main() {
     }
     // Grid cards sit on the same row; a list would stack them vertically.
     expect(rows.length, lessThan(3));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('1440 instances use three columns', (tester) async {
+    await _pumpInstances(tester, const Size(1440, 900));
+
+    final launches = find.text('Launch');
+    final rows = <double>{};
+    for (var index = 0; index < 3; index++) {
+      rows.add(tester.getRect(launches.at(index)).top);
+    }
+    // Full-bleed content is wide enough for three cards at this common
+    // laptop width, so three instances fill one row instead of 2 + 1.
+    expect(rows, hasLength(1));
     expect(tester.takeException(), isNull);
   });
 

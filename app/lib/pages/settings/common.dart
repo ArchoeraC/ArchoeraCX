@@ -12,6 +12,9 @@ class _SettingsCard extends StatelessWidget {
       showBottom: true,
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Column(
+        // Rows and full-width notes own the whole card; without this a lone
+        // Text (for example the About description) would be centred.
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (var i = 0; i < children.length; i++) ...[
             children[i],
@@ -36,6 +39,7 @@ class _SettingRow extends StatelessWidget {
     this.subtitle,
     this.value,
     this.onTap,
+    this.chevron = false,
   });
 
   final IconData icon;
@@ -44,9 +48,14 @@ class _SettingRow extends StatelessWidget {
   final String? value;
   final VoidCallback? onTap;
 
+  /// Marks a tappable row that navigates: a value alone does not read as an
+  /// action.
+  final bool chevron;
+
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
+    final valueText = value;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
@@ -60,17 +69,31 @@ class _SettingRow extends StatelessWidget {
               style: Theme.of(context).textTheme.bodySmall
                   ?.copyWith(color: tokens.textTertiary),
             ),
-      trailing: value == null
+      trailing: valueText == null && !chevron
           ? null
-          : ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 380),
-              child: Text(
-                value!,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: tokens.textTertiary),
-              ),
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (valueText != null)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: Text(
+                      valueText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall
+                          ?.copyWith(color: tokens.textTertiary),
+                    ),
+                  ),
+                if (chevron) ...[
+                  if (valueText != null) const SizedBox(width: AppSpacing.xs),
+                  Icon(
+                    AppIcons.chevronRight,
+                    size: 18,
+                    color: tokens.textTertiary,
+                  ),
+                ],
+              ],
             ),
     );
   }
@@ -105,7 +128,9 @@ class _SettingsGroup extends StatelessWidget {
             title,
             style: textTheme.labelSmall?.copyWith(
               color: tokens.textSecondary,
-              letterSpacing: 1.2,
+              // The 0.6 tracking from the design tokens keeps Chinese group
+              // labels compact; 1.2 made two-character labels look split.
+              letterSpacing: 0.6,
               fontWeight: FontWeight.w600,
             ),
           ),

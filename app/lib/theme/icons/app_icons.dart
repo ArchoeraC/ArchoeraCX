@@ -37,6 +37,14 @@ abstract final class AppIcons {
   static const IconData refresh = AppIconData.refresh;
   static const IconData reset = AppIconData.restore;
 
+  /// Window buttons for the in-app title bar. Minimize is a plain rule and
+  /// maximize a plain frame, so both stay optically the same size as the
+  /// restore/close glyphs; the Tabler `window-*` glyphs carry arrows and read
+  /// as resize actions instead.
+  static const IconData windowMinimize = AppIconData.minus;
+  static const IconData windowMaximize = AppIconData.square;
+  static const IconData windowRestore = AppIconData.copy;
+
   // ---------------------------------------------------------------------
   // Generic actions
   // ---------------------------------------------------------------------

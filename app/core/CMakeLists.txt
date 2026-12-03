@@ -8,6 +8,7 @@ set(ARCHOERA_TRASH_DEFINE "")
 set(ARCHOERA_STATUS_SOURCES src/system/platform_status_stub.cpp)
 set(ARCHOERA_GPU_SOURCES src/system/platform_gpu_stub.cpp)
 set(ARCHOERA_INSTANCE_SOURCES src/instance/platform_instance_stub.cpp)
+set(ARCHOERA_WINDOW_SOURCES src/window/platform_window_stub.cpp)
 if(WIN32)
   set(ARCHOERA_APPEARANCE_SOURCES src/appearance/platform_appearance_windows.cpp)
   set(ARCHOERA_SYSTEM_SOURCES src/system/platform_system_windows.cpp)
@@ -15,6 +16,7 @@ if(WIN32)
   set(ARCHOERA_STATUS_SOURCES src/system/platform_status_windows.cpp)
   set(ARCHOERA_GPU_SOURCES src/system/platform_gpu_windows.cpp)
   set(ARCHOERA_INSTANCE_SOURCES src/instance/platform_instance_windows.cpp)
+  set(ARCHOERA_WINDOW_SOURCES src/window/platform_window_windows.cpp)
 elseif(APPLE)
   enable_language(OBJCXX)
   set(ARCHOERA_APPEARANCE_SOURCES src/appearance/platform_appearance_macos.mm)
@@ -22,8 +24,10 @@ elseif(APPLE)
   set(ARCHOERA_TRASH_SOURCES "")
   set(ARCHOERA_STATUS_SOURCES src/system/platform_status_macos.cpp)
   set(ARCHOERA_INSTANCE_SOURCES src/instance/platform_instance_posix.cpp)
+  set(ARCHOERA_WINDOW_SOURCES src/window/platform_window_macos.mm)
   set_source_files_properties(src/appearance/platform_appearance_macos.mm
-    src/system/platform_system_macos.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    src/system/platform_system_macos.mm
+    src/window/platform_window_macos.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
 else()
   set(ARCHOERA_TRASH_SOURCES src/system/platform_trash_posix.cpp)
   set(ARCHOERA_TRASH_DEFINE ARCHOERA_HAVE_POSIX_TRASH=1)
@@ -35,6 +39,7 @@ else()
     set(ARCHOERA_APPEARANCE_SOURCES src/appearance/platform_appearance_linux.cpp)
     set(ARCHOERA_SYSTEM_SOURCES src/system/platform_system_linux.cpp)
   endif()
+  set(ARCHOERA_WINDOW_SOURCES src/window/platform_window_linux.cpp)
   # /proc + statvfs need no extra dependency.
   set(ARCHOERA_STATUS_SOURCES src/system/platform_status_linux.cpp)
   # /sys/class/drm needs no extra dependency either.
@@ -55,6 +60,7 @@ add_library(archoera_core SHARED
   src/system/core_actions.cpp
   src/appearance/core_appearance.cpp
   src/instance/core_instance.cpp
+  src/window/core_window.cpp
   src/system/platform_system_common.cpp
   src/system/platform_status_common.cpp
   ${ARCHOERA_APPEARANCE_SOURCES}
@@ -63,6 +69,7 @@ add_library(archoera_core SHARED
   ${ARCHOERA_STATUS_SOURCES}
   ${ARCHOERA_GPU_SOURCES}
   ${ARCHOERA_INSTANCE_SOURCES}
+  ${ARCHOERA_WINDOW_SOURCES}
 )
 
 target_compile_features(archoera_core PRIVATE cxx_std_20)
@@ -82,7 +89,7 @@ set_target_properties(archoera_core PROPERTIES
 )
 
 if(WIN32)
-  target_link_libraries(archoera_core PRIVATE dwmapi advapi32 shell32 powrprof)
+  target_link_libraries(archoera_core PRIVATE dwmapi advapi32 shell32 powrprof user32)
 elseif(APPLE)
   target_link_libraries(archoera_core PRIVATE
     "-framework AppKit" "-framework Foundation" "-framework UserNotifications"

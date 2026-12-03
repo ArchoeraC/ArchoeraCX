@@ -2,29 +2,26 @@ import 'package:archoera_cx/app/desktop_integration.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('closing the window uses the platform close path', () async {
-    var closed = false;
+  test('quit stops the window watcher before leaving', () async {
+    var stopped = false;
     final exits = <int>[];
 
-    await closeMainWindowForQuit(
-      closeWindow: () {
-        closed = true;
-        return true;
-      },
+    await finishQuit(
+      stopWindow: () async => stopped = true,
       quitProcess: exits.add,
     );
 
-    // Approving the close request is what lets every desktop runner quit with
-    // its last window, including the Windows runner's WM_DESTROY path.
-    expect(closed, isTrue);
-    expect(exits, isEmpty);
+    // Native close interception is removed before the process ends; the OS
+    // reclaims the runner window, avoiding the GTK teardown race.
+    expect(stopped, isTrue);
+    expect(exits, [0]);
   });
 
-  test('ends the process when the host cannot close a window', () async {
+  test('quit still exits when the watcher cannot be stopped', () async {
     final exits = <int>[];
 
-    await closeMainWindowForQuit(
-      closeWindow: () => false,
+    await finishQuit(
+      stopWindow: () async => throw StateError('native core gone'),
       quitProcess: exits.add,
     );
 

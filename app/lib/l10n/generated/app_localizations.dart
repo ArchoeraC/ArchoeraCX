@@ -1566,7 +1566,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Appearance, storage, Java, and about.'**
+  /// **'Adjust appearance, launch behavior, and local data.'**
   String get settingsSubtitle;
 
   /// No description provided for @settingsGeneral.
@@ -4405,6 +4405,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Comfortable'**
   String get settingsDensityComfortable;
+
+  /// No description provided for @settingsWindowDecor.
+  ///
+  /// In en, this message translates to:
+  /// **'Window decoration'**
+  String get settingsWindowDecor;
+
+  /// No description provided for @settingsWindowDecorDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Borderless is the default; switch back to the native title bar or a separate custom title strip here.'**
+  String get settingsWindowDecorDesc;
+
+  /// No description provided for @settingsWindowDecorSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Native'**
+  String get settingsWindowDecorSystem;
+
+  /// No description provided for @settingsWindowDecorCaption.
+  ///
+  /// In en, this message translates to:
+  /// **'In-app title bar'**
+  String get settingsWindowDecorCaption;
+
+  /// No description provided for @settingsWindowDecorBorderless.
+  ///
+  /// In en, this message translates to:
+  /// **'Borderless'**
+  String get settingsWindowDecorBorderless;
+
+  /// No description provided for @windowMinimize.
+  ///
+  /// In en, this message translates to:
+  /// **'Minimize'**
+  String get windowMinimize;
+
+  /// No description provided for @windowMaximize.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximize'**
+  String get windowMaximize;
+
+  /// No description provided for @windowRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get windowRestore;
+
+  /// No description provided for @windowClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close window'**
+  String get windowClose;
 
   /// No description provided for @settingsThemeMode.
   ///

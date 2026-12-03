@@ -229,6 +229,33 @@ extension _AppearancePanelX on _SettingsPageState {
           ),
         ),
         _AppearanceTile(
+          icon: AppIcons.window,
+          title: l10n.settingsWindowDecor,
+          subtitle: l10n.settingsWindowDecorDesc,
+          trailing: _SegmentedControl<WindowDecorMode>(
+            selected: appearance.windowDecor,
+            options: [
+              _SegmentedOption(
+                WindowDecorMode.system,
+                l10n.settingsWindowDecorSystem,
+              ),
+              _SegmentedOption(
+                WindowDecorMode.caption,
+                l10n.settingsWindowDecorCaption,
+              ),
+              _SegmentedOption(
+                WindowDecorMode.borderless,
+                l10n.settingsWindowDecorBorderless,
+              ),
+            ],
+            onChanged: (mode) {
+              unawaited(notifier.setWindowDecor(mode));
+              final client = ref.read(coreClientProvider);
+              if (client != null) unawaited(client.setWindowDecor(mode));
+            },
+          ),
+        ),
+        _AppearanceTile(
           icon: AppIcons.reduceMotion,
           title: l10n.settingsMotion,
           subtitle: l10n.settingsMotionDesc,

@@ -33,7 +33,12 @@ class TaskCenterButton extends ConsumerWidget {
           isLabelVisible: active > 0,
           label: Text('$active'),
           child: Icon(
-            active > 0 ? AppIcons.running : AppIcons.completed,
+            // A check mark reads like a sync status, not the entry point for
+            // the task list; the running loader still marks active work.
+            active > 0 ? AppIcons.running : AppIcons.list,
+            // Match the caption buttons so the top-right group reads as one
+            // row instead of a toolbar icon beside smaller window glyphs.
+            size: 18,
             color: active > 0 ? tokens.accent : tokens.textSecondary,
           ),
         ),

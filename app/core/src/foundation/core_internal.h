@@ -18,6 +18,7 @@
 #include "appearance/platform_appearance.h"
 #include "host/module_registry.h"
 #include "instance/platform_instance.h"
+#include "window/platform_window.h"
 
 #include <algorithm>
 #include <atomic>
@@ -197,6 +198,12 @@ struct archoera_core {
   // OS notification thread and is stopped before this core is deleted.
   std::unique_ptr<archoera::PlatformAppearanceWatcher> appearance;
   bool appearance_started = false;
+
+  // system.window.*: native window control and close-request watcher. The
+  // platform object is created lazily; stop_window() restores native close
+  // handling and detaches the watcher before the core is deleted.
+  std::unique_ptr<archoera::PlatformWindow> window;
+  bool window_started = false;
 
   // system.status.watch: one native sampler thread that pushes a domain event
   // every interval. Started on demand and joined before the core is deleted.

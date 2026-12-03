@@ -31,7 +31,7 @@ class CurrentAccountPanel extends StatelessWidget {
       accent: true,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 820;
+          final wide = constraints.maxWidth >= 700;
           final content = Padding(
             padding: EdgeInsets.all(wide ? AppSpacing.xl : AppSpacing.lg),
             child: Column(
@@ -198,23 +198,38 @@ class _KindArt extends StatelessWidget {
             left: AppSpacing.md,
             right: AppSpacing.md,
             bottom: AppSpacing.sm,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(account.kind.icon, size: 15, color: color),
-                const SizedBox(width: AppSpacing.xxs),
-                Flexible(
-                  child: Text(
-                    account.skinUrl == null
-                        ? l10n.accountDefaultSkin
-                        : account.kind.labelFor(l10n),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelMedium
-                        ?.copyWith(color: tokens.textSecondary),
-                  ),
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.xs,
+                  vertical: 2,
                 ),
-              ],
+                decoration: BoxDecoration(
+                  // The caption sits over the legs of the paper doll, so it
+                  // needs its own plate instead of relying on wallpaper/grid
+                  // contrast.
+                  color: tokens.surface1.withValues(alpha: 0.86),
+                  borderRadius: BorderRadius.circular(tokens.radiusS),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(account.kind.icon, size: 15, color: color),
+                    const SizedBox(width: AppSpacing.xxs),
+                    Flexible(
+                      child: Text(
+                        account.skinUrl == null
+                            ? l10n.accountDefaultSkin
+                            : account.kind.labelFor(l10n),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(color: tokens.textSecondary),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

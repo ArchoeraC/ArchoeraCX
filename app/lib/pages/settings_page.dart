@@ -191,12 +191,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 icon: AppIcons.java,
                 title: l10n.javaPageManage,
                 subtitle: l10n.javaPageManageHint,
+                chevron: true,
                 onTap: () => context.go('/settings/java'),
               ),
               _SettingRow(
                 icon: AppIcons.settings,
                 title: l10n.settingsAdvancedJavaMemory,
                 subtitle: l10n.settingsAdvancedJavaMemoryHint,
+                chevron: true,
                 onTap: () =>
                     setState(() => _section = _SettingsSection.advanced),
               ),
