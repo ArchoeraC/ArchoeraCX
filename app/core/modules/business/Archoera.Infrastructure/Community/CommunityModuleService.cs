@@ -436,15 +436,36 @@ public sealed class CommunityModuleService : IModuleMethodHandler
             return null;
         }
 
-        var kept = uri
-            .Query
-            .TrimStart('?')
-            .Split('&', StringSplitOptions.RemoveEmptyEntries)
-            .Where(part => !part.StartsWith("OCID=", StringComparison.OrdinalIgnoreCase))
-            .ToArray();
-        var builder = new UriBuilder(uri) { Query = string.Join('&', kept) };
+        var kept = RemoveTrackingParameters(uri.Query.TrimStart('?'));
+        // Mojang sometimes puts the launcher tracking parameter inside the
+        // fragment (for example `#snow-golem-cape?OCID=Launcher`), where
+        // Uri.Query cannot see it.
+        var fragment = uri.Fragment.TrimStart('#');
+        if (fragment.Length > 0)
+        {
+            var marker = fragment.IndexOf('?');
+            if (marker >= 0)
+            {
+                var path = fragment[..marker];
+                var tail = RemoveTrackingParameters(fragment[(marker + 1)..]);
+                fragment = tail.Length == 0 ? path : $"{path}?{tail}";
+            }
+            else
+            {
+                fragment = RemoveTrackingParameters(fragment);
+            }
+        }
+
+        var builder = new UriBuilder(uri) { Query = kept, Fragment = fragment };
         return builder.Uri.ToString();
     }
+
+    private static string RemoveTrackingParameters(string value) =>
+        string.Join(
+            '&',
+            value
+                .Split('&', StringSplitOptions.RemoveEmptyEntries)
+                .Where(part => !part.StartsWith("OCID=", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>Collapses whitespace and trims a feed body for a list row.</summary>
     private static string? CleanText(string? text)

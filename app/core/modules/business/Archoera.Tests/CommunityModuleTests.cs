@@ -37,9 +37,10 @@ public sealed class CommunityModuleTests
         Assert.Equal(7, items.Count);
 
         var news = items.Single(item => item.GetProperty("id").GetString() == "news:n1");
-        // Launcher tracking parameters are stripped from external links.
+        // Launcher tracking parameters are stripped from both the query and
+        // the fragment of external links.
         Assert.Equal(
-            "https://minecraft.net/article/a",
+            "https://minecraft.net/article/a#snow-golem-cape",
             news.GetProperty("url").GetString());
         Assert.Equal("Hello world", news.GetProperty("summary").GetString());
         Assert.Equal("news", news.GetProperty("kind").GetString());
@@ -182,7 +183,7 @@ public sealed class CommunityModuleTests
               "category": "Minecraft: Java Edition",
               "date": "2026-10-20",
               "text": "  Hello \n world ",
-              "readMoreLink": "https://minecraft.net/article/a?OCID=Launcher",
+              "readMoreLink": "https://minecraft.net/article/a?OCID=Launcher#snow-golem-cape?OCID=Launcher",
               "newsType": ["News page", "Java"]
             },
             {
